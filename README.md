@@ -1,4 +1,12 @@
-# Direct cavitation inputs and evidence
+# Cavitation Lab
+
+Cavitating flow past hydrofoils, disks, cones, cylinders, spheres and spheroids, and the motion of a single bubble, calculated in the browser.
+
+Site: [https://ehsan-roohi.github.io/Cavitation-Lab/](https://ehsan-roohi.github.io/Cavitation-Lab/)
+
+Until December 2026 the lab was the folder `docs/hydrofoil-cavitation-lab` of the repository Aerospace-Structures. This repository keeps the history of that folder, and the pages at the old address forward to this site.
+
+## Direct cavitation inputs and evidence
 
 The default pages now accept either cavitation number sigma, or speed, absolute ambient pressure and fresh-water temperature. Hydrofoil geometry/incidence and disk/cylindrical-afterbody dimensions are inputs; a cavity length is not requested in this mode. Fresh-water saturation properties use IAPWS SR1-86(1992).
 
@@ -61,7 +69,7 @@ Version 0.3.3 adds **Automatic smooth detachment · research**, with a mandatory
 
 Current added checks: `node validation/smooth-detachment-verify.cjs`, `node validation/nodal-cavity-verify.cjs`, `node validation/nodal-cavity-ui-smoke.cjs`. Earlier constant-source tests remain historical checks of that retained implementation; its previous UI harness describes the previous controller.
 
-An isolated **research prototype** for steady, two-dimensional partial-sheet cavitation. It does not change the published Wing AeroStruct solver. [Evidence and figures](validation/index.html).
+An isolated **research prototype** for steady, two-dimensional partial-sheet cavitation. [Evidence and figures](validation/index.html).
 
 Version 0.3.0 adds normal-offset cambered NACA4 geometry and a **separate true 3-D axisymmetric ring BEM**. [Open axisymmetric body mode](axisymmetric.html). That mode computes fully wetted flow around a sphere or prolate spheroid and the Bernoulli inception indicator only; at that version it did **not** solve a developed axisymmetric cavity; the solver described above was added on 28 December 2026. Its equations, self-panel integration, independent controls and recorded failed coarse-mesh gates are in [axisymmetric-method.md](validation/axisymmetric-method.md).
 
@@ -73,7 +81,7 @@ A separate [developed disk-cavity module](axisymmetric-cavity.html) now solves t
 
 ## Run and reproduce
 
-Serve the repository with `python -m http.server 8782 --bind 127.0.0.1` and open `/docs/hydrofoil-cavitation-lab/`. A worker computes the result and reports progress; Cancel terminates it. No paid service is used.
+Serve this folder with `python -m http.server 8782 --bind 127.0.0.1` and open `http://127.0.0.1:8782/`. Some older test scripts, method notes and records name the former folder; to run them, clone under that name, `git clone https://github.com/Ehsan-Roohi/Cavitation-Lab.git docs/hydrofoil-cavitation-lab`, and start them from the folder that holds `docs`. A worker computes the result and reports progress; Cancel terminates it. No paid service is used.
 
 Checks (Node.js):
 

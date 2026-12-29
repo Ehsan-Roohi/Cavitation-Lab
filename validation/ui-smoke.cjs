@@ -66,7 +66,7 @@ async function main(){
  check('actual cambered2412 geometry roundtrip retains numerically converged diagnostics but refuses failing physical screen',()=>{assert.equal(workerCount,2);assert.equal(cambered.inputs.camber,.02);assert.equal(cambered.inputs.camberPosition,.4);assert.equal(cambered.result,null);assert.equal(cambered.numericalConverged,true);assert.equal(cambered.rejectedTrial.physicalAdmissibility.screenPassed,false);assert.equal(elements.csv.disabled,true);});
  await open(cambered);assert.equal(elements.nacaCode.value,'2412');
  const previous=elements.alpha.value;await open({schema:'mie446-wing-study',version:1,inputs:{alpha:99}});
- check('wrong-schema import leaves inputs unchanged and opens separate error dialog',()=>{assert.equal(elements.alpha.value,previous);assert.equal(elements.errorDialog.open,true);assert.match(elements.errorMessage.textContent,/Wing Lab JSON/);});
+ check('wrong-schema import leaves inputs unchanged and opens separate error dialog',()=>{assert.equal(elements.alpha.value,previous);assert.equal(elements.errorDialog.open,true);assert.match(elements.errorMessage.textContent,/Other JSON files/);});
  elements.dismissError.click();elements.reset.click();
  check('Example restores only input values and promises no accepted physical reference',()=>{assert.equal(elements.resolution.value,'32');assert.equal(elements.closureMode.value,'smooth-contact');assert.match(elements.status.textContent,/physical cavity is not guaranteed/);assert.equal(elements.rejectedDetails.hidden,true);});
  elements.alpha.value='0';elements.settings.listeners.submit({preventDefault(){}});
