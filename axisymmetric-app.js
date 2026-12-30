@@ -32,7 +32,7 @@ function status(message,state='ready'){$('status').textContent=message;$('status
 function error(message){status(message,'error');$('errorMessage').textContent=message;if(!$('errorDialog').open)$('errorDialog').showModal();}
 function shapeControl(){const sphere=$('geometry').value==='sphere',cavity=$('cavityMode').value==='developed';if(sphere)$('length').value=2*Number($('radius').value);$('length').disabled=sphere||$('solve').disabled;$('panelsRow').hidden=cavity;$('cavityNote').hidden=!cavity;$('wetNote').hidden=cavity;}
 function busy(value){$('solve').disabled=$('sweepRun').disabled=value;$('cancel').disabled=!value;for(const k of [...controls,'open'])$(k).disabled=value;shapeControl();}
-function invalidate(){result=null;MeasuredError.show($('measuredError'),null);for(const k of ['metrics','body3d','profile','diagnostics','shape'])$(k).replaceChildren();$('shapeFigure').hidden=$('comparison').hidden=true;$('probe').textContent='Solve, then click a surface band to read its values.';for(const k of ['csv','svg','keep','shapeCsv'])$(k).disabled=true;shapeControl();showSigma();if(curves&&Math.abs(curves.ratio-Number($('length').value)/(2*Number($('radius').value)))>1e-9)curves=null;drawSweep();status('Inputs changed. Solve again.');}
+function invalidate(){result=null;MeasuredError.show($('measuredError'),null);for(const k of ['metrics','body3d','diagnostics','shape'])$(k).replaceChildren();$('profile').firstElementChild.replaceChildren();$('profile').lastElementChild.textContent=NO_PROFILE;$('shapeFigure').hidden=$('comparison').hidden=true;arrange();$('probe').textContent='Solve, then click a surface band to read its values.';for(const k of ['csv','svg','keep','shapeCsv'])$(k).disabled=true;shapeControl();showSigma();if(curves&&Math.abs(curves.ratio-Number($('length').value)/(2*Number($('radius').value)))>1e-9)curves=null;drawSweep();drawBody();status('Inputs changed. Solve again.');}
 /* The cavitation number of the present inputs, before anything is solved. */
 function showSigma(){const v=Object.fromEntries(['speed','density','ambientPressure','vapourPressure'].map(k=>[k,Number($(k).value)])),s=2*(v.ambientPressure-v.vapourPressure)/(v.density*v.speed**2);$('sigmaNow').textContent=Number.isFinite(s)&&s>0?'Cavitation number σ = '+num(s):'';}
 function validate(o){
@@ -47,8 +47,8 @@ function validate(o){
 }
 const inputs=()=>validate({geometry:$('geometry').value,cavityMode:$('cavityMode').value,...Object.fromEntries(numbers.map(k=>[k,Number($(k).value)]))});
 function download(name,text,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);}
-/* Blue is low, red is high. Quantities with a sign have green at zero, the others in the middle of the range. */
-function colour(v,range){const {lo,hi,signed}=range,t=signed?(v>=0?v/Math.max(hi,1e-10):v/Math.max(-lo,1e-9*hi,1e-10)):2*(v-lo)/Math.max(hi-lo,1e-10)-1,q=Math.max(-1,Math.min(1,t));return q>=0?`rgb(${Math.round(255*q)},${Math.round(255*(1-q))},0)`:`rgb(0,${Math.round(255*(1+q))},${Math.round(-255*q)})`;}
+/* Blue is low, red is high. Quantities with a sign have green at zero, the others in the middle of the range (view3d.js). */
+const colour=(v,range)=>'rgb('+View3D.colour(v,range).join(',')+')';
 function automaticRange(){const q=quantity(),all=shown().flatMap(r=>r.surface.map(v=>q.of(v.cp,r)));const lo=Math.min(...all),hi=Math.max(...all),zero=v=>Math.abs(v)<1e-9*Math.max(-lo,hi)?0:v;return {lo:zero(lo),hi:zero(hi),signed:!!q.signed};}      // inside a cavity p − pᵥ is zero but for roundoff
 /* Range of the colours: that of all cases on the screen, or the two numbers of the user. */
 function colourRange(){
@@ -85,27 +85,63 @@ function bodyBands(r,which,cx,cy,part,scale,range){
  return back+items.sort((a,b)=>a.z-b.z).map(v=>v.s).join('');
 }
 /* Drawings are 900 units wide, or less in a narrow window (figure-fit.js). Title, legend and notes then take more lines, and two cases stand one below the other. */
-const FULL=900,SANS='Arial,sans-serif',place=()=>FigureFit.width($('body3d').clientWidth,FULL,13),broken=(W,text,most,size)=>W===FULL?[text]:FigureFit.lines(text,most,size,SANS),wide=(texts,size)=>Math.max(...texts.map(t=>FigureFit.measure(String(t),size,SANS)));
-const heading=(lines,y)=>lines.map((t,i)=>`<text x="20" y="${y+22*i}" font-size="18">${esc(t)}</text>`).join('');
+const FULL=900,SANS="'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif",broken=(W,text,most,size,weight)=>W===FULL?[text]:FigureFit.lines(text,most,size,SANS,weight),wide=(texts,size)=>Math.max(...texts.map(t=>FigureFit.measure(String(t),size,SANS)));
+/* Each drawing has its own place; two charts stand side by side where there is room, and the curves against sigma take a row of their own next to two others. */
+const NO_PROFILE=$('profile').lastElementChild.textContent,room=e=>{const s=getComputedStyle(e);return e.clientWidth-(parseFloat(s.paddingLeft)||0)-(parseFloat(s.paddingRight)||0);},place=e=>FigureFit.width(room(e),FULL,13),PLACES=[$('body3d'),$('profile').firstElementChild,$('shape'),$('sweep')],arrange=()=>$('shapeFigure').parentElement.classList.toggle('three',!$('shapeFigure').hidden);
+const heading=(lines,y)=>lines.map((t,i)=>`<text x="20" y="${y+22*i}" font-size="17" font-weight="600">${esc(t)}</text>`).join('');
 /* Legend of a narrow drawing: places {x, y, lines} of the entries from the height y on, side by side where they fit, and the height of the next row. */
 function legendPlaces(texts,W,y){let x=22,next=y;const at=texts.map(t=>{const lines=FigureFit.lines(t,W-68,14,SANS),w=36+wide(lines,14);if(x>22&&x+w>W-10){x=22;y=next;}const p={x,y,lines};next=Math.max(next,y+22+17*(lines.length-1));x+=w+20;return p;});return {at,next};}
 const entry=({x,y,lines},c,width,dash,gap=35)=>`<path d="M${x} ${y}h28" stroke="${c}" stroke-width="${width}"${dash===null?'':` stroke-dasharray="${dash}"`}/>`+lines.map((t,i)=>`<text x="${x+gap}" y="${y+5+17*i}" font-size="14">${esc(t)}</text>`).join('');
-function bodySvg(W){
- if(!result)return '';const full=W===FULL,cases=shown(),q=quantity(),range=colourRange(),two=cases.length>1,parts=cases.map(r=>drawnPart(r,two?5:9)),box=full?two?[400,265]:[760,275]:[W-40,two?180:275],scale=Math.min(...parts.map(p=>fit(p,...box)));
- const head=broken(W,q.title+(q.unit?' ('+q.unit+')':'')+(two?'':result.cavity?' · developed cavity':' · fully wetted flow'),W-40,18),names=two?['Current: '+caseName(result),'Kept: '+caseName(kept)].map(t=>broken(W,t,W-40,15)):[[]];
+/* What stands where in the picture of the body. In a narrow window the colours come first, then the bodies one below the other. */
+function bodyLayout(W){
+ const full=W===FULL,cases=shown(),q=quantity(),range=colourRange(),two=cases.length>1,parts=cases.map(r=>drawnPart(r,two?5:9)),box=full?two?[370,262]:[690,275]:[W-40,two?180:275],scale=Math.min(...parts.map(p=>fit(p,...box)));
+ const title=q.title+(q.unit?' ('+q.unit+')':'')+(two?'':result.cavity?' · developed cavity':' · fully wetted flow'),head=broken(W,title,W-40,17,'600'),names=two?['Current: '+caseName(result),'Kept: '+caseName(kept)].map(t=>broken(W,t,W-40,15)):[[]];
  const notes=[];if(cases.some(r=>!r.cavity))notes.push('Between the black lines'+(two&&cases.some(r=>r.cavity)?' (wetted case)':'')+': below vapour pressure');if(cases.some(r=>r.cavity)){const on=cases.filter(r=>r.cavity).map(r=>r.cavity.onBody);notes.push('Light blue: cavity'+(parts.some(p=>p.cut)?', only its first part is drawn':'')+(on.every(v=>v)?'. Black lines: its start and its end':'. Black line: its start'+(on.some(v=>v)?', and its end where that is on the body':'')));}notes.push('Drag to rotate, click to read.');
- let y=22+22*head.length;const spots=full?two?[{x:225,y:212,name:56},{x:675,y:212,name:56}]:[{x:W/2,y:205}]:names.map(lines=>{const name=y+12,top=lines.length?name+19*(lines.length-1)+8:y;y=top+box[1]+6;return {x:W/2,y:top+box[1]/2,name};});
- const [bx,by]=full?[650,365]:[20,y+14],text=full?notes:notes.flatMap(t=>FigureFit.lines(t,W-40,13,SANS)),first=full?420-18*(notes.length-1):by+61,H=full?430:first+18*(text.length-1)+12,at=v=>bx+210*(v-range.lo)/(range.hi-range.lo||1);
- let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(q.title)} on the surface of the body, ${two?'two cases':esc(caseName(result))}"><rect width="100%" height="100%" fill="white"/><g font-family="Arial,sans-serif" fill="#172536">${heading(head,28)}`;
+ const [bx,by]=full?[650,365]:[20,38+22*head.length];let y=Math.max(by+46,142);const spots=full?two?[{x:215,y:212,name:56},{x:605,y:212,name:56}]:[{x:W/2,y:205}]:names.map(lines=>{const name=y+12,top=lines.length?name+19*(lines.length-1)+8:y;y=top+box[1]+6;return {x:W/2,y:top+box[1]/2,name};});
+ const text=notes.flatMap(t=>FigureFit.lines(t,full?600:W-40,13,SANS)),first=full?420-18*(text.length-1):y+20,H=full?430:Math.max(first+18*(text.length-1)+12,y+94);return {full,cases,q,range,two,parts,scale,title,head,names,spots,bx,by,text,first,H};
+}
+function bodySvg(W){
+ if(!result)return '';const {cases,q,range,two,parts,scale,head,names,spots,bx,by,text,first,H}=bodyLayout(W),at=v=>bx+210*(v-range.lo)/(range.hi-range.lo||1);
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(q.title)} on the surface of the body, ${two?'two cases':esc(caseName(result))}"><rect class="paper" width="100%" height="100%" fill="white"/><g font-family="${SANS}" fill="#172536">${heading(head,28)}`;
  names.forEach((lines,k)=>lines.forEach((t,i)=>{s+=`<text x="${spots[k].x}" y="${spots[k].name+19*i}" text-anchor="middle" font-size="15">${esc(t)}</text>`;}));
  s+='</g>'+cases.map((r,k)=>bodyBands(r,k,spots[k].x,spots[k].y,parts[k],scale,range)).join('');
  for(let i=0;i<60;i++)s+=`<rect x="${bx+i*3.5}" y="${by+6}" width="3.7" height="13" fill="${colour(range.lo+(range.hi-range.lo)*(i+.5)/60,range)}"/>`;
- s+=`<g font-family="Arial,sans-serif" font-size="13" fill="#172536"><text x="${bx}" y="${by}">${esc(q.label)}${q.unit?' ('+q.unit+')':''}${range.fixed?', fixed range':''}</text>`;
+ s+=`<g font-family="${SANS}" font-size="13" fill="#172536"><text x="${bx}" y="${by}">${esc(q.label)}${q.unit?' ('+q.unit+')':''}${range.fixed?', fixed range':''}</text>`;
  const marks=[[range.lo,'start'],[range.hi,'end']];if(range.signed&&range.lo<0&&range.hi>0&&at(0)>bx+55&&at(0)<bx+155)marks.push([0,'middle']);
  for(const [v,anchor]of marks)s+=`<path d="M${at(v)} ${by+19}v5" stroke="#172536"/><text x="${at(v)}" y="${by+37}" text-anchor="${anchor}">${short(v)}</text>`;
  return s+text.map((t,i)=>`<text x="20" y="${first+18*i}">${t}</text>`).join('')+'</g></svg>';
 }
-function drawBody(){if(result)$('body3d').innerHTML=bodySvg(place());}
+/* ---- The same picture with light and depth, where the browser has WebGL (view3d.js). The drawing keeps its place unseen: a click reads its bands, and it is what is saved. ---- */
+const V=View3D,stage=$('body3d').parentElement,sheets=V.layer(stage),solids=new WeakMap(),SMOOTH=128;stage.classList.toggle('solid',Boolean(sheets));
+const shades=range=>Array.from({length:SMOOTH},(_,i)=>V.colour(range.lo+(i+.5)/SMOOTH*(range.hi-range.lo),range)),bodyName=v=>(v.geometry==='sphere'?'Sphere':'Prolate spheroid')+', R = '+short(v.radius)+' m'+(v.geometry==='sphere'?'':', L = '+short(v.length)+' m');
+/* Body with the colours of its bands, black lines as in the drawing, and the cavity. Kept until something else than the direction of view changes. */
+function solid(r,part,range){
+ const wire=$('wire').checked,key=[$('quantity').value,range.lo,range.hi,wire,part.hi].join();if(solids.get(r)?.key===key)return solids.get(r).parts;
+ const q=quantity(),N=r.surface.length,low=i=>i>=0&&i<N&&(r.cavity?r.surface[i].inCavity:r.surface[i].cp<-sigmaOf(r)),flat=a=>a.map(p=>[p.x,p.r]),ring=(p,colour,width,more)=>({shape:V.line(V.ring(p[0],p[1]),{closed:true}),colour,width,...more});
+ const parts=[{shape:V.revolve(flat(part.body),{values:r.surface.map(v=>Math.max(.001,Math.min(.999,(q.of(v.cp,r)-range.lo)/(range.hi-range.lo||1))))}),kind:'scale',scale:shades(range)}];
+ flat(part.body).forEach((p,i)=>{if(p[1]<=0)return;if(low(i)!==low(i-1))parts.push(ring(p,[0,0,0],2.6));else if(wire)parts.push(ring(p,[.06,.1,.14,.3],.8,{over:true}));});
+ if(part.cavity?.length>1){const c=flat(part.cavity),end=c.at(-1);parts.push({shape:V.revolve(c),kind:'glass',colour:V.GLASS},...V.stations(c,11).map(p=>ring(p,[...V.CAVITY,.34],1,{over:true})));if(end[1]>0)parts.push(ring(end,V.CAVITY,1.6,{over:true}));}
+ solids.set(r,{key,parts});return parts;
+}
+const seen=()=>{const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(pitch),d=Math.sin(pitch);return [a,-b,0,-d*b,-d*a,c,c*b,c*a,d];},upstream=(front,u)=>{const long=Math.min(96,.1*stage.clientWidth)*u;return V.stream([front-.16*long,0,0],[1,0,0],long,[0,0,.3*long]);};      // rows of rotated(); u is the length of one pixel
+function corner(pen,item,W,H){V.triad(pen,item.R,46,H-46,['x','z','y']);V.scaleBar(pen,item.scale,'m',W-16,H-14,Math.min(130,W*.3));}
+function drawSolid(){
+ if(!sheets||!stage.clientWidth)return;const R=seen();
+ if(!result){                                                  // the input body, before anything is solved
+  const o=Object.fromEntries(['radius','length'].map(k=>[k,Number($(k).value)])),n=96,H=stage.clientHeight,W=stage.clientWidth;if(!(o.radius>0&&o.length>0)){sheets.frame([],null);return;}
+  const body=Array.from({length:n+1},(_,i)=>({x:-o.length/2*Math.cos(Math.PI*i/n),r:i%n?o.radius*Math.sin(Math.PI*i/n):0})),part={body,lo:-o.length/2,hi:o.length/2},scale=fit(part,W<560?W-60:W-260,H-150);
+  const item={parts:[{shape:V.revolve(body.map(p=>[p.x,p.r])),colour:V.STEEL},...(W<560?[]:upstream(part.lo,1/scale))],R,centre:[0,0,0],scale,x:W/2,y:H/2};
+  sheets.frame([item],(pen,W,H)=>{V.heading(pen,['Input geometry',bodyName({geometry:$('geometry').value,...o}),'No flow has been calculated.'],W-28);corner(pen,item,W,H);});return;
+ }
+ const box=$('body3d'),W=place(box),L=bodyLayout(W),k=box.clientWidth/W,left=box.offsetLeft,one=!L.two&&L.full,items=L.cases.map((r,i)=>{const p=L.parts[i],scale=k*L.scale;return {parts:[...solid(r,p,L.range),...(one?upstream(p.lo,1/scale):[])],R,centre:[(p.lo+p.hi)/2,0,0],scale,x:left+k*L.spots[i].x,y:k*L.spots[i].y};});
+ sheets.frame(items,(pen,w,h)=>{
+  const lines=L.two?[L.title]:[L.title,bodyName({geometry:result.geometry,...result.inputs}),`U = ${short(result.inputs.speed)} m/s · σ = ${short(sigmaOf(result))}`];if(L.parts.some(p=>p.cut))lines.push('Only the first part of the cavity is drawn.');
+  const y=V.heading(pen,lines,L.full?w-170:w-28),{lo,hi}=L.range,gap=.07*(hi-lo),labels=[lo,...V.ticks(lo,hi,7).filter(v=>v>lo+gap&&v<hi-gap),hi];V.legend(pen,{title:L.q.label+(L.q.unit?' ('+L.q.unit+')':'')+(L.range.fixed?', fixed range':''),range:L.range,scale:shades(L.range),labels},w,h,L.full?14:y+6,!L.full);
+  L.names.forEach((t,i)=>t.forEach((v,j)=>{V.font(pen,12.5,600);pen.fillStyle='#1e2a35';pen.textAlign='center';pen.fillText(v,left+k*L.spots[i].x,k*(L.spots[i].name+19*j));}));corner(pen,items[0],w,h);
+ });
+}
+function drawBody(){$('body3d').innerHTML=result?bodySvg(place($('body3d'))):'';drawSolid();}
+if(sheets&&typeof ResizeObserver==='function')new ResizeObserver(drawSolid).observe(stage);
 /* Axes and grid of a plot with the box m inside W x H. */
 function axes(W,H,m,xs,ys,X,Y,xLabel,yLabel){
  let s='';for(const x of xs)s+=`<path d="M${X(x).toFixed(2)} ${m.t}V${H-m.b}" stroke="#e2e8ef"/><text x="${X(x).toFixed(2)}" y="${H-m.b+23}" text-anchor="middle" font-size="13">${x}</text>`;
@@ -122,9 +158,9 @@ function profileSvg(W){
  const ys=[...curve,...lines.filter(l=>l.near).map(l=>l.level)],xmin=Math.min(...xs),xmax=Math.max(...xs),ylo=Math.min(...ys),yhi=Math.max(...ys),pad=(yhi-ylo)*.08||.1,bottom=q.floor===undefined?ylo-pad:Math.max(q.floor,ylo-pad),span=yhi+pad-bottom;
  const legend=two?[['#075eb7','','Current: '+caseName(result)],['#b24d15','','Kept: '+caseName(kept)]]:result.cavity?[['#075eb7','','With the cavity'],['#44525f','6 4','Fully wetted flow, exact']]:[['#075eb7','','This solver'],['#44525f','6 4','Exact fully wetted solution']];
  const vapour=lines.filter(l=>l.level!==undefined),same=!two||vapour[0].level===vapour[1].level,level=(same?[vapour[0]]:vapour).map(l=>withUnit(l.level,q)+(l.near?'':' (off scale)')).join(' and '),own=[...new Set(cases.map(r=>short(r.inputs.vapourPressure/1000)))].join(' and ')+' kPa',limit=q===QUANTITIES.pressure?`Vapour pressure: pᵥ = ${level}`:`Vapour pressure (pᵥ = ${own}): ${q.label} = ${level}`;      // with its own value, so that "p − pᵥ = 0" is not read as a vapour pressure of zero
- const head=broken(W,q.title+' along the body axis',W-40,18),spots=full?{at:[...legend.map((l,i)=>({x:22+i*(two?430:200),y:47,lines:[l[2]]})),{x:22,y:71,lines:[limit]}]}:legendPlaces([...legend.map(l=>l[2]),limit],W,25+22*head.length),yt=ticks(bottom,bottom+span,5);if(!full){m.t=spots.next;m.l=margin(yt);}
+ const head=broken(W,q.title+' along the body axis',W-40,17,'600'),spots=full?{at:[...legend.map((l,i)=>({x:22+i*(two?430:200),y:47,lines:[l[2]]})),{x:22,y:71,lines:[limit]}]}:legendPlaces([...legend.map(l=>l[2]),limit],W,25+22*head.length),yt=ticks(bottom,bottom+span,5);if(!full){m.t=spots.next;m.l=margin(yt);}
  const H=m.t+260+m.b,X=x=>m.l+(x-xmin)/(xmax-xmin)*(W-m.l-m.r),Y=y=>{const t=(y-bottom)/span;return m.t+(q.negativeUp?t:1-t)*(H-m.t-m.b);};
- let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(q.title)} along the body axis"><rect width="100%" height="100%" fill="white"/><g font-family="Arial,sans-serif" fill="#172536">${heading(head,25)}`;
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(q.title)} along the body axis"><rect width="100%" height="100%" fill="white"/><g font-family="${SANS}" fill="#172536">${heading(head,25)}`;
  s+=legend.map(([c,d],i)=>entry(spots.at[i],c,2.4,d,36)).join('')+entry(spots.at[2],'#111',2,'2 4',36);
  s+=axes(W,H,m,full?ticks(xmin,xmax):along(xmin,xmax,W-m.l-m.r,6),yt,X,Y,'Axial position x (m)',q.label+(q.unit?' ('+q.unit+')':'')+(q.negativeUp?' · negative upward':''));
  for(const l of lines){s+=`<path class="curve" d="${l.points.map((v,i)=>(i?'L':'M')+X(v[0]).toFixed(2)+' '+Y(v[1]).toFixed(2)).join(' ')}" fill="none" stroke="${l.c}" stroke-width="2.4" stroke-dasharray="${l.dash}"/>`;if(l.near)s+=`<path class="level" d="M${m.l} ${Y(l.level)}H${W-m.r}" stroke="${two&&!same?l.c:'#111'}" stroke-width="2" stroke-dasharray="2 4" fill="none"/>`;}
@@ -132,24 +168,24 @@ function profileSvg(W){
 }
 function drawProfile(){
  const cases=shown(),wetPair=cases.length>1&&cases.every(r=>!r.cavity),any=cases.some(r=>r.cavity);
- $('profile').innerHTML='<div class="plot">'+profileSvg(place())+'</div><figcaption>Values at the band centres. '+(any?'The flat part of a curve is the body surface inside the cavity, at vapour pressure. ':'')+(cases.some(r=>r.cavity?.onBody)?'Behind the end of a cavity on the body the calculated pressure is close to the stagnation pressure, because the model has no wake. In a real flow it is lower. ':'')+(wetPair?'With the same body the two Cp curves coincide; the other quantities show the change of the operating condition.':any?'':'The exact solution of fully wetted potential flow is taken at the same stations.')+' No measured curve is shown.</figcaption>';
+ const [plot,caption]=$('profile').children;plot.innerHTML=profileSvg(place(plot));caption.textContent='Values at the band centres. '+(any?'The flat part of a curve is the body surface inside the cavity, at vapour pressure. ':'')+(cases.some(r=>r.cavity?.onBody)?'Behind the end of a cavity on the body the calculated pressure is close to the stagnation pressure, because the model has no wake. In a real flow it is lower. ':'')+(wetPair?'With the same body the two Cp curves coincide; the other quantities show the change of the operating condition.':any?'':'The exact solution of fully wetted potential flow is taken at the same stations.')+' No measured curve is shown.';
 }
 /* Section through the axis at equal scales: body, cavity, and the end of the cavity. */
 function shapeSvg(W){
  const full=W===FULL,cases=shown().filter(r=>r.cavity);if(!cases.length)return '';
  const names=cases.map(r=>[r===result?'#075eb7':'#b24d15','',(cases.length>1||kept?(r===result?'Current: ':'Kept: '):'Cavity, ')+(cases.length>1||kept?caseName(r):'σ = '+short(sigmaOf(r)))]);names.push(['#66788a','5 4','End of the cavity in the model']);
- const head=broken(W,'Shape of the cavity, equal scales',W-40,18);let x=22,row=0,spots;            // an entry that does not fit goes on the next line
+ const head=broken(W,'Shape of the cavity, equal scales',W-40,17,'600');let x=22,row=0,spots;            // an entry that does not fit goes on the next line
  if(full)spots={at:names.map(([,,t])=>{const w=35+7.4*t.length;if(x>22&&x+w>890){x=22;row++;}const at={x,y:45+24*row,lines:[t]};x+=w+20;return at;})};else spots=legendPlaces(names.map(v=>v[2]),W,25+22*head.length);
  const m={l:80,r:25,t:full?62+24*row:spots.next-3,b:58},xmin=Math.min(...cases.map(r=>r.nodes[0].x)),xmax=Math.max(...cases.map(r=>Math.max(r.cavity.rearX,r.nodes[r.nodes.length-1].x))),rmax=1.06*Math.max(...cases.map(r=>r.cavity.maximumRadius));let k,h,yt;
  const size=()=>{k=Math.min((W-m.l-m.r)/(xmax-xmin),340/(2*rmax));h=Math.max(90,2*rmax*k);yt=ticks(-h/2/k,h/2/k,h>200?5:3);if(!full&&yt.length<3)yt=ticks(-h/2/k,h/2/k,4);};size();
  if(!full){m.l=0;for(let i=0;i<4;i++){size();m.l=Math.max(m.l,margin(yt));}size();}
  const H=m.t+h+m.b,x0=m.l+((W-m.l-m.r)-k*(xmax-xmin))/2,X=x=>x0+k*(x-xmin),Y=r=>m.t+h/2-k*r;
  const path=(p,close)=>`M${p.map(v=>X(v.x).toFixed(2)+' '+Y(v.r).toFixed(2)).join('L')}`+(close?'L'+p.slice().reverse().map(v=>X(v.x).toFixed(2)+' '+Y(-v.r).toFixed(2)).join('L')+'Z':''),both=p=>path(p)+path(p.map(v=>({x:v.x,r:-v.r})));
- let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="Section of the body and the cavity at equal scales"><rect width="100%" height="100%" fill="white"/><g font-family="Arial,sans-serif" fill="#172536">${heading(head,25)}`;
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="Section of the body and the cavity at equal scales"><rect width="100%" height="100%" fill="white"/><g font-family="${SANS}" fill="#172536">${heading(head,25)}`;
  const plot=axes(W,H,m,full?ticks(xmin,xmax,7):along(xmin,xmax,W-m.l-m.r,7),yt,X,Y,'Axial position x (m)','Radius (m)');
  return s+names.map(([c,d],i)=>entry(spots.at[i],c,2.2,d)).join('')+plot+cases.slice().reverse().map(r=>{const c=r===result?'#075eb7':'#b24d15';return `<path d="${path(surfaceOf(r.cavity),true)}" fill="${c}" fill-opacity=".09" stroke="none"/><path d="${path(r.nodes,true)}" fill="#c9d2db" stroke="${c}" stroke-width="1"/><path class="shape" d="${both(r.cavity.shape)}" fill="none" stroke="${c}" stroke-width="2.2"/><path d="${both(r.cavity.closure)}" fill="none" stroke="#66788a" stroke-width="1.4" stroke-dasharray="5 4"/>`;}).join('')+'</g></svg>';
 }
-function drawShape(){const text=shapeSvg(place());$('shapeFigure').hidden=!text;if(text)$('shape').innerHTML=text;}
+function drawShape(){if(!$('shapeFigure').hidden)$('shape').innerHTML=shapeSvg(place($('shape')));}
 /* Curves against the cavitation number for the present body. */
 /* The quantity of a curve for the solved case, when the curves belong to its body. */
 const solvedOf=q=>{const c=result?.cavity,R=result?.inputs.radius;return c&&q.of&&Math.abs(ratioOf(result)-curves.ratio)<1e-9?q.of({length:c.length/R,maximumRadius:c.maximumRadius/R,volume:c.volume/R**3,dragCoefficient:c.dragCoefficient,detachmentX:c.detachmentX/R},curves.ratio):undefined;};
@@ -162,10 +198,10 @@ function sweepSvg(W){
  }else points=[{c:'#075eb7',p:rows.map(v=>[v.sigma,q.of(v,a)])}];
  const change=rows.findIndex(v=>!v.onBody),ends=key==='pressure'||change<1?null:[[points[0].p.slice(change),''],[points[0].p.slice(0,change+1),'7 4']];      // solid: the cavity ends behind the body, dashed: on it
  const all=points.flatMap(l=>l.p),xmax=key==='pressure'?.5:Math.max(...all.map(v=>v[0])),xmin=key==='pressure'?-.5:0,lo=Math.min(...all.map(v=>v[1])),hi=Math.max(...all.map(v=>v[1])),ylo=key==='pressure'||key==='diameter'||key==='detachment'?lo-.06*(hi-lo):0,top=hi+.06*(hi-lo),here=solvedOf(q),yhi=full||!(here<=top)?top:Math.max(top,ylo+1.06*(Math.max(hi,here)-ylo)),X=x=>m.l+(x-xmin)/(xmax-xmin)*(W-m.l-m.r),Y=y=>{const t=(y-ylo)/(yhi-ylo);return m.t+(flip?t:1-t)*290;};
- const head=broken(W,q.title,W-40,18),tests=key==='drag'?MeasuredError.dragTests(a):[],body=a===1?'Sphere':'Spheroid, length = '+short(a)+' diameters',names=key==='pressure'?points.map(l=>l.name):['cavity ends behind the body','cavity ends on the body',...(tests.length?['measured: '+tests.map(t=>t.tests).join(', ')]:[])],yt=ticks(ylo,yhi,5);
+ const head=broken(W,q.title,W-40,17,'600'),tests=key==='drag'?MeasuredError.dragTests(a):[],body=a===1?'Sphere':'Spheroid, length = '+short(a)+' diameters',names=key==='pressure'?points.map(l=>l.name):['cavity ends behind the body','cavity ends on the body',...(tests.length?['measured: '+tests.map(t=>t.tests).join(', ')]:[])],yt=ticks(ylo,yhi,5);
  const spots=full?{at:names.map((t,i)=>({x:key==='pressure'?22+i*172:[285,545,285][i],y:i===2&&key!=='pressure'?69:45,lines:[t]}))}:legendPlaces(names,W,25+22*(head.length+(key==='pressure'?0:1)));if(full){if(tests.length)m.t=86;}else{m.t=spots.next-3;m.l=margin(yt);}
  const H=m.t+290+m.b;
- let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(q.title)} against the cavitation number"><rect width="100%" height="100%" fill="white"/><g font-family="Arial,sans-serif" fill="#172536">${heading(head,25)}`;
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(q.title)} against the cavitation number"><rect width="100%" height="100%" fill="white"/><g font-family="${SANS}" fill="#172536">${heading(head,25)}`;
  if(key==='pressure')legend=points.map((l,i)=>entry(spots.at[i],l.c,2.6,null)).join('');
  else legend=`<text x="22" y="${28+22*head.length}" font-size="14">${body}</text>`;
  let lines='';            // measured lines, or the band between the lowest and the highest of them, inside the sigma of the tests
@@ -180,7 +216,7 @@ function sweepSvg(W){
   if(x<=xmax&&y<=yhi)s+=`<circle class="present" cx="${px}" cy="${py}" r="5.5" fill="#075eb7" stroke="white" stroke-width="1.6"/>`+(place?(place.lead?`<path class="lead" d="M${px} ${py+(place.ty<py?-6:6)}V${place.side?place.ty-5+`H${px+7*place.side}`:place.ty+(place.ty<py?4:-13)}" fill="none" stroke="#172536" stroke-width="1"/>`:'')+`<text x="${place.x}" y="${place.ty}" ${place.side<0?'text-anchor="end" ':''}font-size="14">${text}</text>`:'');}
  return s+'</g></svg>';
 }
-function drawSweep(){$('sweepCsv').disabled=$('sweepQuantity').disabled=!curves;$('sweep').innerHTML=sweepSvg(place());}
+function drawSweep(){$('sweepCsv').disabled=$('sweepQuantity').disabled=!curves;$('sweep').innerHTML=sweepSvg(place($('sweep')));}
 /* Part of the wet surface with Cp < -sigma. Cp is linear between the band centres along the meridian. */
 function belowVapour(r){
  const s=r.surface,n=r.nodes,level=-sigmaOf(r),dist=(a,b)=>Math.hypot(b.x-a.x,b.r-a.r),band=(a,b)=>Math.PI*(a.r+b.r)*dist(a,b);let area=0,total=0,from=null,to=null;
@@ -209,7 +245,7 @@ function display(r,note=''){
  }
  $('metrics').innerHTML=rows.map(([a,b,below])=>`<div class="metric"><span>${esc(a)}</span><strong>${esc(b)}</strong>${below?`<small>${esc(below)}</small>`:''}</div>`).join('');$('diagnostics').innerHTML='<tr><th>Numerical check</th><th>Value</th></tr>'+d.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${Number.isInteger(b)?b:num(b)}</td></tr>`).join('');
  MeasuredError.show($('measuredError'),MeasuredError.axisymmetric(ratioOf(r),Boolean(r.cavity),sigmaOf(r),r.cavity?.dragCoefficient,2*r.inputs.radius*r.inputs.speed/WATER,r.cavity?.onBody));
- if($('range').value==='fixed'&&$('rangeMin').value==='')fillRange();redraw();
+ if($('range').value==='fixed'&&$('rangeMin').value==='')fillRange();$('probe').textContent='Drag to rotate. Click a surface band to read its values.';redraw();
 }
 const unresolved=r=>status(r.message+' No result is shown.','warning');
 function drawComparison(){
@@ -218,7 +254,7 @@ function drawComparison(){
  if(shown().some(r=>r.cavity)){const c=f=>r=>r.cavity?f(r.cavity,r):'no cavity';rows.push(['Cavity length (m)',c(v=>short(v.length))],['The cavity ends',c(v=>v.onBody?'on the body':'behind the body')],['Largest cavity diameter (m)',c(v=>short(2*v.maximumRadius))],['Cavity volume',c(v=>cubicMetres(v.volume))],['Body surface inside the cavity',c(v=>percent(1-v.wettedShare))],['Drag coefficient C_D',r=>r.cavity?num(r.cavity.dragCoefficient):'0 in ideal flow']);if(shown().some(measured))rows.push(['Measured C_D at this σ',c((_,r)=>measured(r)?.value||'no test known')]);}
  $('comparisonTable').innerHTML='<tr><th></th><th>Current case</th><th>Kept case</th></tr>'+rows.map(([a,f])=>`<tr><td>${esc(a)}</td><td>${esc(f(result))}</td><td>${esc(f(kept))}</td></tr>`).join('');
 }
-function redraw(){drawComparison();drawSweep();if(!result)return;drawBody();drawProfile();drawShape();}
+function redraw(){drawComparison();$('shapeFigure').hidden=!shown().some(r=>r.cavity);arrange();drawSweep();drawBody();if(!result)return;drawProfile();drawShape();}
 /* One calculation at a time in the background; done(data) gets the last message. */
 function start(message,text,done){
  busy(true);status(text,'running');const active=worker=new Worker('axisymmetric-worker.js?v=0.5.0'),end=()=>{active.terminate();worker=null;busy(false);};
@@ -227,11 +263,12 @@ function start(message,text,done){
 }
 $('settings').addEventListener('submit',e=>{e.preventDefault();try{const o=inputs();invalidate();start(o,'Assembling the boundary system…',d=>d.type==='unresolved'?unresolved(d.result):display(d.result,d.note));}catch(e){busy(false);error(e.message);}});
 $('sweepRun').onclick=()=>{try{const o=inputs(),text=$('status').textContent,state=$('status').dataset.state;start({type:'sweep',ratio:o.length/(2*o.radius)},'Calculating the cavities of this body…',d=>{curves=d.result;drawSweep();status(text,state);});}catch(e){busy(false);error(e.message);}};
-$('settings').addEventListener('change',invalidate);$('settings').addEventListener('input',showSigma);$('cancel').onclick=()=>{worker?.terminate();worker=null;busy(false);invalidate();status('Cancelled. No completed result is shown.');};$('dismiss').onclick=()=>$('errorDialog').close();
+$('settings').addEventListener('change',invalidate);$('settings').addEventListener('input',()=>{showSigma();if(!result)drawSolid();});$('cancel').onclick=()=>{worker?.terminate();worker=null;busy(false);invalidate();status('Cancelled. No completed result is shown.');};$('dismiss').onclick=()=>$('errorDialog').close();
 $('wire').onchange=drawBody;$('quantity').onchange=()=>{if(result)fillRange();redraw();};$('sweepQuantity').onchange=drawSweep;
 $('range').onchange=()=>{const fixed=$('range').value==='fixed';$('fixedRange').hidden=!fixed;if(fixed&&result)fillRange();redraw();};$('rangeMin').oninput=$('rangeMax').oninput=()=>redraw();
 $('keep').onclick=()=>{if(!result)return;kept=result;redraw();$('probe').textContent='Case kept: '+caseName(kept)+'. Change the inputs and solve again to compare.';};$('drop').onclick=()=>{kept=null;redraw();$('probe').textContent='Comparison removed.';};$('resetView').onclick=()=>{yaw=-.55;pitch=.40;drawBody();};
-$('body3d').onpointerdown=e=>{if(!result)return;drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false};$('body3d').setPointerCapture(e.pointerId);};
+$('body3d').onkeydown=e=>{const k={ArrowLeft:[-.09,0],ArrowRight:[.09,0],ArrowUp:[0,-.09],ArrowDown:[0,.09]}[e.key];if(!k)return;e.preventDefault();yaw+=k[0];pitch=Math.max(-1.5,Math.min(1.5,pitch+k[1]));drawBody();};
+$('body3d').onpointerdown=e=>{if(!result&&!sheets)return;drag={x:e.clientX,y:e.clientY,yaw,pitch,moved:false};$('body3d').setPointerCapture(e.pointerId);};
 $('body3d').onpointermove=e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved=Math.abs(dx)+Math.abs(dy)>3;yaw=drag.yaw+dx*.008;pitch=Math.max(-1.5,Math.min(1.5,drag.pitch+dy*.008));drawBody();};
 $('body3d').onpointercancel=()=>{drag=null;};      // a finger that scrolls the page
 $('body3d').onpointerup=e=>{if(drag&&!drag.moved){const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-band]'),i=target?Number(target.getAttribute('data-band')):-1,r=target&&target.getAttribute('data-case')==='1'?kept:result,p=r?.surface[i];if(p)$('probe').textContent=(kept?(r===kept?'Kept case, ':'Current case, '):'')+`band ${i+1}${p.inCavity?', inside the cavity':''}: x ${num(p.x)} m · r ${num(p.r)} m · `+Object.values(QUANTITIES).map(q=>(p.inCavity&&q.label==='|V|'?'speed on the cavity ':q.label+' ')+withUnit(q.of(p.cp,r),q)).join(' · ');}drag=null;};
@@ -240,7 +277,7 @@ $('csv').onclick=()=>{if(!result)return;download('axisymmetric-surface.csv',['x_
 $('shapeCsv').onclick=()=>{if(!result?.cavity)return;download('axisymmetric-cavity-shape.csv',['x_m,r_m,part,case,sigma',...shown().filter(r=>r.cavity).flatMap(r=>[...r.cavity.shape.map(p=>[p,'cavity']),...r.cavity.closure.map(p=>[p,'end of the cavity'])].map(([p,part])=>[p.x,p.r,part,r===result?'current':'kept',sigmaOf(r)].join(',')))].join('\n'),'text/csv');};
 $('sweepCsv').onclick=()=>{if(!curves)return;const a=curves.ratio;download('axisymmetric-cavity-against-sigma.csv',['sigma,cavity_length_over_body_length,largest_cavity_diameter_over_body_diameter,cavity_volume_over_body_volume,drag_coefficient,start_distance_from_front_over_body_length,measured_drag_coefficient_low,measured_drag_coefficient_high,cavity_ends_on_the_body',...curves.rows.map(v=>[v.sigma,...['length','diameter','volume','drag','detachment'].map(k=>SWEEP[k].of(v,a)),...['low','high'].map(k=>MeasuredError.dragAt(a,v.sigma)?.[k]??''),v.onBody?1:0].join(','))].join('\n'),'text/csv');};
 $('svg').onclick=()=>{if(!result)return;let y=0,body='';for(const draw of [bodySvg,profileSvg,shapeSvg,sweepSvg]){const box=document.createElement('div');box.innerHTML=draw(FULL);const v=box.querySelector('svg');if(!v)continue;const h=Number(v.getAttribute('viewBox').split(' ')[3]);body+=`<svg y="${y}" width="900" height="${h}" viewBox="0 0 900 ${h}">${v.innerHTML}</svg>`;y+=h+15;}
- download('axisymmetric-body.svg',`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${y+30}"><rect width="100%" height="100%" fill="white"/>${body}<text x="20" y="${y+12}" font-family="Arial,sans-serif" font-size="14">${result.cavity?'Axisymmetric free-surface BEM: potential flow, cavity with a rounded end.':'Fully wetted axisymmetric BEM; no cavity calculated.'}</text></svg>`,'image/svg+xml');};
+ download('axisymmetric-body.svg',`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${y+30}"><rect width="100%" height="100%" fill="white"/>${body}<text x="20" y="${y+12}" font-family="${SANS}" font-size="14">${result.cavity?'Axisymmetric free-surface BEM: potential flow, cavity with a rounded end.':'Fully wetted axisymmetric BEM; no cavity calculated.'}</text></svg>`,'image/svg+xml');};
 $('open').onclick=()=>$('file').click();$('file').onchange=async()=>{try{const f=$('file').files[0];if(!f)return;if(f.size>5e6)throw Error('Case file exceeds 5 MB.');const d=JSON.parse(await f.text());if(d.schema!=='axisymmetric-bem-case'||d.version!==1)throw Error('Open an axisymmetric BEM case JSON; 2D hydrofoil files use a separate model.');const o={cavityMode:'fully-wetted',...validate(d.inputs)};if((o.yawDeg??0)!==0||(o.incidenceDeg??0)!==0)throw Error('This axisymmetric mode requires zero incidence and yaw.');if(![...$('panels').options].some(v=>Number(v.value)===o.panels))$('panels').add(new Option(String(o.panels)+' · imported',String(o.panels)));for(const k of controls)$(k).value=o[k];invalidate();status('Case inputs restored. Solve again; stored results are not trusted as a fresh calculation.');}catch(e){error(e.message);}finally{$('file').value='';}};
-FigureFit.watch(place,redraw);
-shapeControl();showSigma();drawSweep();
+FigureFit.watch(()=>PLACES.map(place).join(),redraw);
+shapeControl();showSigma();drawSweep();drawBody();

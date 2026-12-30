@@ -2,8 +2,9 @@
 'use strict';
 const $=id=>document.getElementById(id),ids=['geometry','method','inputMode','temperature','speed','pressure','sigma','naca','alpha','chord','radius','bodyRadius','bodyLength','coneAngle','coneEnvelopeModel','cylinderNose','mesh','budget','longDomain'];
 let worker=null,result=null,fluid=null,started=0,timer=null,setupAdjustment='',uiRevision=0,figures={};
-/* Charts are 960 units wide, or less in a narrow window (figure-fit.js). */
-const FULL=960,SERIF="'Times New Roman',serif",place=()=>{const s=getComputedStyle($('inputPreview')),edge=['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((t,k)=>t+(parseFloat(s[k])||0),0);return FigureFit.width($('status').parentElement.clientWidth-edge,FULL,16);};
+/* Charts are 960 units wide, or less where their place is narrow (figure-fit.js). */
+const FULL=960,SANS="'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif",CHARTS=['inputPreview','geometryPlot','pressurePlot'];
+const room=id=>{const e=$(id),s=getComputedStyle(e);return e.clientWidth-(parseFloat(s.paddingLeft)||0)-(parseFloat(s.paddingRight)||0);},place=id=>FigureFit.width(room(id),FULL,16);
 const viewState={hydrofoil:{geometry:'hydrofoil',method:'bem'},axisymmetric:{geometry:'disk',method:'bem'}};
 const number=x=>Number.isFinite(x)?Number(x.toPrecision(6)).toString():'unavailable',esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Every hydrofoil section uses the cavity panel method. Results of the earlier single-sheet model in case files are still shown.
@@ -62,6 +63,7 @@ function controls(){
   if(current)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
  }
  viewState[hydro?'hydrofoil':'axisymmetric']={geometry,method:$('method').value};
+ $('pageTitle').textContent=hydro?'Hydrofoil':'Disk, cone and cylinder';$('pageNote').textContent=hydro?'Steady cavity on a two-dimensional section':'Steady cavity behind a body in axial flow';
  $('geometryNote').textContent=hydro?'Steady 2-D section. The angle of attack applies to this section.':geometry==='cone'?'Axisymmetric cone in axial flow. The apex angle is the full included angle; a 2-D triangular wedge is a different problem.':geometry==='cylinder'?'Cylinder downstream of the nose separation plane. Afterbody length excludes the nose; clearance is geometric, without a wetted-cylinder flow solution.':geometry==='disk-cylinder'?'Sharp front disk with a dry cylindrical afterbody inside the cavity. Axial flow only (α = 0°). Body intersection is checked.':'Sharp circular disk in axial flow (α = 0°). Cone and cylinder geometries are selectable, with an explicit source-model analytical method.';
  $('methodNote').textContent=incompatible?'The selected boundary-element method does not apply to this geometry. Choose the analytical estimate explicitly; it does not solve pressure on the wetted body.':analytical?(cone?'Algebraic formulas, not a flow calculation. Cone drag: '+CONE_FORMULAS[$('coneEnvelopeModel').value].drag+', published for '+coneRange(CONE_FORMULAS[$('coneEnvelopeModel').value])+'. '+CONE_FORMULAS[$('coneEnvelopeModel').value].size+' Eq. 51 main envelope; finite-σ accuracy is unqualified.':'Source-model drag and a low-σ main-envelope estimate. A finite endpoint is retained; it is not a physical closure.'):!bem?'Semenenko disk correlation, σ = 0.012–0.057. Immediate semiempirical envelope with a finite endpoint.':hydro?'Cavity panel method for NACA four-digit sections, symmetric or cambered. The regime is a result: fully wetted, partial cavity or supercavity.':'Disk BEM with an artificial rear image disk. The length bracket expands automatically when needed. A numerical-range or field failure is not a physical no-cavity result.';
  try{const f=CavitationFluid.target({mode:$('inputMode').value,temperatureC:+$('temperature').value,U:+$('speed').value,pInf:+$('pressure').value*1000,sigma:+$('sigma').value});$('fluidInfo').textContent=`σ = ${number(f.sigma)} · ρ = ${number(f.rho)} kg/m³ · pv = ${number(f.pc/1000)} kPa · absolute p∞ = ${number(f.pInf/1000)} kPa`;$('rangeNote').textContent=analytical&&cone?coneRangeText($('coneEnvelopeModel').value,+$('coneAngle').value,f):'';}catch(e){$('fluidInfo').textContent=e.message;$('rangeNote').textContent='';}
@@ -100,32 +102,107 @@ function resultMessage(r,f,request){
  if(request.method==='reference')return r.ok?(r.body&&!r.body.dryContained?'The cylinder is not fully contained. The reference envelope remains a diagnostic only; no gas volume is admitted.':'Semiempirical reference evaluated in its published σ range. This is not a new BEM prediction.'):(r.errors||[r.status]).join(' ');
  return r.ok?'Target σ, shape equations and independent field screens passed.'+(r.search?.expansionSteps?.length?' The numerical length bracket expanded automatically.':'')+(r.meshSelection?.attemptedResolutions?.length>1?' A finer 128-band solve was required; the failed 32-band audit is retained.':'')+' The rear image disk is an artificial closure.':(r.errors||[r.status]).join(' ');
 }
-/* Draws a chart of a result and keeps what it shows: for another width of the window and, at full width, for the saved file. */
-function plot(id,...content){figures[id]=content;$(id).innerHTML=chart(place(),...content);}
+/* Keeps what a chart of a result shows: for its place on the page, for another width of the window and, at full width, for the saved file. */
+function plot(id,...content){figures[id]=content;}
+/* The charts of a result stand side by side where there is room: first which of them there are, then each at the width it gets. */
+function drawFigures(){const two=Boolean(figures.geometryPlot&&figures.pressurePlot);$('output').classList.toggle('one-chart',!two);for(const id of ['geometryPlot','pressurePlot'])$(id).hidden=!figures[id];for(const id in figures)$(id).innerHTML=chart(place(id),...figures[id]);}
 function saved(id){if(!figures[id])return $(id).innerHTML;const box=document.createElement('div');box.innerHTML=chart(FULL,...figures[id]);return box.innerHTML;}
-FigureFit.watch(place,()=>{for(const id in figures)$(id).innerHTML=chart(place(),...figures[id]);if(!$('inputPreview').hidden)renderInputPreview();});
-/* A chart W units wide. Below the full width the title may take several lines, the legend as many rows as it needs, the margins follow the numbers, and only every second number stands below the chart where five do not fit. */
+FigureFit.watch(()=>CHARTS.map(place).join(),()=>{drawFigures();if(!$('inputPreview').hidden)drawInput();});
+/* A chart W units wide with round numbers on the axes. Below the full width the title may take several lines, the legend as many rows as it needs, and the margins follow the numbers. */
 function chart(W,title,series,{equal=false,xlabel='x (mm)',ylabel='r (mm)',shade=false,fills=[]}={}){
  const all=series.flatMap(s=>s.points).filter(p=>p.every(Number.isFinite));if(!all.length)return '<p>No finite curve is available.</p>';
- const full=W===FULL,named=series.filter(v=>v.name),long=(t,...font)=>FigureFit.measure(t,16,SERIF,...font),tick=(v,range)=>Math.abs(v)<5e-4*range?'0':String(Number(v.toPrecision(4)));
- const head=full?[title]:FigureFit.lines(title,W-40,21,SERIF,'bold'),down=24*(head.length-1),spot=full?named.map((v,i)=>({x:24+(i%3)*305,row:Math.floor(i/3)})):FigureFit.rows(named.map(v=>32+long(v.name)),24,W-12,24);
- const m={l:112,r:25,t:full?100:76+down+24*Math.max(0,...spot.map(v=>v.row)),b:55};
- let ax=Math.min(...all.map(p=>p[0])),bx=Math.max(...all.map(p=>p[0])),ay=Math.min(...all.map(p=>p[1])),by=Math.max(...all.map(p=>p[1])),w,h,x0,x1,y0,y1;
+ const full=W===FULL,size=full?16:17.5,named=series.filter(v=>v.name),long=t=>FigureFit.measure(String(t),size,SANS),longest=list=>Math.ceil(Math.max(0,...list.map(long)));
+ const head=full?[title]:FigureFit.lines(title,W-40,21,SANS,'600'),down=24*(head.length-1),spot=FigureFit.rows(named.map(v=>32+long(v.name)),20,W-12,24);
+ const m={l:60,r:25,t:76+down+24*Math.max(full?1:0,...spot.map(v=>v.row)),b:55};
+ let ax=Math.min(...all.map(p=>p[0])),bx=Math.max(...all.map(p=>p[0])),ay=Math.min(...all.map(p=>p[1])),by=Math.max(...all.map(p=>p[1])),w,h,x0,x1,y0,y1,xs,ys;
  if(ax===bx)bx=ax+1;if(ay===by){ay-=.01;by+=.01;}let pad=(by-ay)*.08;ay-=pad;by+=pad;
- const frame=()=>{w=W-m.l-m.r;h=!equal?195:full?265:Math.max(150,Math.round(.322*w));[x0,x1,y0,y1]=[ax,bx,ay,by];
-  if(equal){const yr=Math.max(y1-y0,(x1-x0)*h/w),xm=(x0+x1)/2,ym=(y0+y1)/2;y0=ym-yr/2;y1=ym+yr/2;x0=xm-yr*w/h/2;x1=xm+yr*w/h/2;}};
- frame();if(!full){m.l=38+Math.ceil(Math.max(...[0,1,2,3,4].map(k=>{const v=y0+(y1-y0)*k/4,t=tick(v,y1-y0);return Math.max(long(t),t==='0'||/e/.test(t)?0:long(v.toPrecision(4)));})));m.r=Math.max(25,4+Math.ceil(long(tick(x1,x1-x0))/2));frame();}
- const H=m.t+h+m.b,X=x=>m.l+(x-x0)/(x1-x0)*w,Y=y=>m.t+h-(y-y0)/(y1-y0)*h,below=[0,1,2,3,4].map(k=>tick(x0+(x1-x0)*k/4,x1-x0)),every=full||Math.max(...below.map(t=>long(t)))+8<=w/4?1:2;
- let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><style>text{font-family:'Times New Roman',serif;fill:#000;font-size:16px}.title{font-size:21px;font-weight:bold}</style><rect width="100%" height="100%" fill="#fff"/>${head.map((t,i)=>`<text class="title" x="24" y="${27+24*i}">${esc(t)}</text>`).join('')}`;
+ const frame=()=>{w=W-m.l-m.r;h=full?equal?265:195:Math.max(170,Math.min(equal?250:270,Math.round(.42*w)));[x0,x1,y0,y1]=[ax,bx,ay,by];
+  if(equal){const yr=Math.max(y1-y0,(x1-x0)*h/w),xm=(x0+x1)/2,ym=(y0+y1)/2;y0=ym-yr/2;y1=ym+yr/2;x0=xm-yr*w/h/2;x1=xm+yr*w/h/2;}
+  ys=View3D.ticks(y0,y1,h>220?5:4);if(ys.length<3)ys=View3D.ticks(y0,y1,6);for(let n=8;n>1;n--){xs=View3D.ticks(x0,x1,n);if(xs.length>1&&longest(xs)+14<=(xs[1]-xs[0])/(x1-x0)*w||n===2)break;}};
+ for(let i=0;i<4;i++){frame();m.l=44+longest(ys);m.r=Math.max(25,6+Math.ceil(long(xs.at(-1))/2)-(x1-xs.at(-1))/(x1-x0)*w);}frame();
+ const H=m.t+h+m.b,X=x=>m.l+(x-x0)/(x1-x0)*w,Y=y=>m.t+h-(y-y0)/(y1-y0)*h,at=p=>X(p[0]).toFixed(2)+','+Y(p[1]).toFixed(2),real=p=>p.every(Number.isFinite);
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><rect width="100%" height="100%" fill="#fff"/><g font-family="${SANS}" font-size="${size}" fill="#1e2a35">${head.map((t,i)=>`<text x="20" y="${27+24*i}" font-size="21" font-weight="600">${esc(t)}</text>`).join('')}`;
  named.forEach((v,i)=>{const {x,row}=spot[i],y=53+down+24*row;s+=`<path d="M${x} ${y}h25" stroke="${v.color}" stroke-width="3" ${v.dash?'stroke-dasharray="6 4"':''}/><text x="${x+32}" y="${y+5}">${esc(v.name)}</text>`;});
- for(let k=0;k<=4;k++){const x=x0+(x1-x0)*k/4,y=y0+(y1-y0)*k/4;s+=`<path d="M${X(x)} ${m.t}v${h} M${m.l} ${Y(y)}h${w}" stroke="#d9e0e7"/>${k%every?'':`<text x="${X(x)}" y="${H-28}" text-anchor="middle">${below[k]}</text>`}<text x="${m.l-9}" y="${Y(y)+5}" text-anchor="end">${tick(y,y1-y0)}</text>`;}
- if(shade&&series[0]?.points.length)s+=`<polygon points="${series[0].points.map(p=>X(p[0])+','+Y(p[1])).join(' ')} ${series[0].points.slice().reverse().map(p=>X(p[0])+','+Y(-p[1])).join(' ')}" fill="#53c9dc" opacity=".2"/>`;
- for(const v of fills)s+=`<polygon points="${v.points.filter(p=>p.every(Number.isFinite)).map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="${v.color}"/>`;
- for(const v of series)s+=`<polyline points="${v.points.filter(p=>p.every(Number.isFinite)).map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="${v.color}" stroke-width="2.5" ${v.dash?'stroke-dasharray="6 4"':''}/>`;
- return s+`<rect x="${m.l}" y="${m.t}" width="${w}" height="${h}" fill="none" stroke="#77889a"/><text x="${m.l+w/2}" y="${H-5}" text-anchor="middle">${esc(xlabel)}</text><text transform="translate(${full?20:17} ${m.t+h/2})rotate(-90)" text-anchor="middle">${esc(ylabel)}</text></svg>`;
+ s+=`<path d="${xs.map(x=>`M${X(x).toFixed(2)} ${m.t}v${h}`).join('')}${ys.map(y=>`M${m.l} ${Y(y).toFixed(2)}h${w}`).join('')}" stroke="#e1e7ed"/>`+xs.map(x=>`<text x="${X(x).toFixed(2)}" y="${H-30}" text-anchor="middle">${x}</text>`).join('')+ys.map(y=>`<text x="${m.l-9}" y="${(Y(y)+5).toFixed(2)}" text-anchor="end">${y}</text>`).join('');
+ if(shade&&series[0]?.points.length)s+=`<polygon points="${series[0].points.map(at).join(' ')} ${series[0].points.slice().reverse().map(p=>at([p[0],-p[1]])).join(' ')}" fill="#dbe9f8"/>`;
+ for(const v of fills)s+=`<polygon points="${v.points.filter(real).map(at).join(' ')}" fill="${v.color}"/>`;
+ for(const v of series)s+=`<polyline points="${v.points.filter(real).map(at).join(' ')}" fill="none" stroke="${v.color}" stroke-width="2.4" stroke-linejoin="round" ${v.dash?'stroke-dasharray="6 4"':''}/>`;
+ return s+`<rect x="${m.l}" y="${m.t}" width="${w}" height="${h}" fill="none" stroke="#8795a3"/><text x="${m.l+w/2}" y="${H-6}" text-anchor="middle">${esc(xlabel)}</text><text transform="translate(19 ${m.t+h/2})rotate(-90)" text-anchor="middle">${esc(ylabel)}</text></g></svg>`;
 }
-function renderInputPreview(){
- const target=$('inputPreview');target.hidden=false;
+/* ---- The 3-D picture. It shows the curves of the input or of the result: a section drawn over a span, a meridian turned around the axis. Nothing is calculated for it. ---- */
+const view=globalThis.View3D?.open($('view3d'),{file:'cavitation-view.png'})||null,V=globalThis.View3D,FAINT=[.06,.36,.68,.3];
+const middle=parts=>{const [a,b]=V.extent(parts,[1,0,0,0,1,0,0,0,1]);return [(a[0]+b[0])/2,(a[1]+b[1])/2,0];},flowText=f=>'U = '+number(f.U)+' m/s · σ = '+number(f.sigma);
+/* The section as a wing piece of span `span`; cp(side, x/c) gives the colour of its surface where a pressure is known. */
+function wing(section,chord,span,cp){
+ const h=span/2,p=section.slice(),last=p[p.length-1];if(Math.hypot(p[0][0]-last[0],p[0][1]-last[1])>1e-6*chord)p.push(p[0]);
+ const nose=p.reduce((b,v,i)=>v[0]<p[b][0]?i:b,0),mean=a=>a.reduce((t,v)=>t+v[1],0)/a.length,upperFirst=mean(p.slice(0,nose))>mean(p.slice(nose)),end=z=>p.map(v=>[v[0],v[1],z]),parts=[{shape:V.flat(p,h,1),colour:V.CUT},{shape:V.flat(p,-h,-1),colour:V.CUT}];
+ for(const z of [h,-h])parts.push({shape:V.line(end(z)),colour:V.LINE,width:1.5});
+ if(!cp)parts.push({shape:V.extrude(p,-h,h,{closed:true}),colour:V.STEEL});
+ else{
+  const {range,of}=cp,scale=Array.from({length:range.count},(_,i)=>V.colour(range.lo+(i+.5)*range.step,range)),value=(v,i)=>Math.max(.0005,Math.min(.9995,(of(i<nose===upperFirst?'upper':'lower',v[0]/chord)-range.lo)/(range.hi-range.lo)));
+  parts.push({shape:V.extrude(p,-h,h,{closed:true,values:p.map(value)}),kind:'scale',scale},{shape:V.extrude(p,-h,h,{closed:true}),colour:V.STEEL,instead:true});
+  parts.legend={title:'Cp',range,scale,labels:range.labels};
+ }
+ return parts;
+}
+function foilPicture(request,r){
+ const c=request.foil.chord*1000,span=1.15*c,a=request.foil.alpha*Math.PI/180,g=CavityPanelView.geometry(r,c),s=r.acceptedForDisplay&&r.solutions[0],p=s?s.pressure:r.acceptedForDisplay?r.pressure:null;if(!g.series.length)return null;
+ let cp=null;if(p){
+  const sorted={upper:p.upper.slice().sort((x,y)=>x[0]-y[0]),lower:p.lower.slice().sort((x,y)=>x[0]-y[0])},all=[...p.upper,...p.lower].map(v=>v[1]),of=(side,x)=>{const q=sorted[side];let i=1;while(i<q.length-1&&q[i][0]<x)i++;const [x0,y0]=q[i-1],[x1,y1]=q[i];return x1>x0?y0+(y1-y0)*Math.max(0,Math.min(1,(x-x0)/(x1-x0))):y0;};
+  cp={range:V.bands(Math.min(...all),Math.max(...all)),of};
+ }
+ const parts=wing(g.series[0].points,c,span,cp),h=span/2,curves=g.series.slice(1).map(v=>v.points),glass={kind:'glass',colour:V.GLASS,cavity:true},edge={colour:V.CAVITY,over:true,cavity:true},legend=parts.legend,notes=[];
+ for(const q of curves){parts.push({...glass,shape:V.extrude(q,-h,h)});for(const z of [h,-h])parts.push({...edge,shape:V.line(q.map(v=>[...v,z])),width:z>0?2:1.2});for(const v of [q[0],q.at(-1)])parts.push({...edge,shape:V.line([[...v,-h],[...v,h]]),width:1.2});for(const v of V.stations(q,9))parts.push({...edge,colour:FAINT,shape:V.line([[...v,-h],[...v,h]]),width:1});}
+ for(const f of g.fills)if(f.points!==g.series[0].points)for(const z of [.998*h,-.998*h])parts.push({...glass,shape:V.flat(f.points,z,Math.sign(z))});
+ if(s){const e=curves[0].at(-1);notes.push({at:[e[0],e[1],h],text:'x/c '+s.length.toFixed(3),dx:8,dy:20,cavity:true});}
+ const d=[Math.cos(a),Math.sin(a),0],tip=[-.14*c,-.14*c*Math.tan(a),0];parts.push(...V.stream(tip,d,.26*c,[0,0,.42*span]));notes.push({at:[tip[0]-.26*c*d[0],tip[1]-.26*c*d[1],.42*span],text:'U',dx:-7,dy:4,align:'right'});
+ return {parts,legend,notes,centre:middle(parts),unit:'mm',title:[g.title,'NACA '+r.geometry.naca+' · chord '+number(c)+' mm · α = '+number(request.foil.alpha)+'°',flowText(request.flow)],label:'Three-dimensional picture: '+g.title,
+  foot:['Span '+number(span)+' mm drawn for the picture only. The calculation is two-dimensional.']};
+}
+/* Nose, afterbody and cavity of the axisymmetric cases. cavity: {points [x, r] in mm, accepted, rear (artificial disk) or open (finite endpoint)}. */
+function bodyPicture(request,title,lines,foot,cavity){
+ const R=request.disk.radius*1000,kind=request.geometry,cone=kind==='cone'||kind==='cylinder'&&request.cavitator.cylinderNose==='cone',tipX=cone?-R/Math.tan(request.cavitator.coneAngleDeg*Math.PI/360):0,parts=[];
+ parts.push({shape:V.revolve(cone?[[tipX,0],[0,R],[0,0]]:[[0,0],[0,R]]),colour:V.STEEL},{shape:V.line(V.ring(0,R),{closed:true}),colour:V.LINE,width:1.6});
+ if(kind==='disk-cylinder'||kind==='cylinder'){const b=request.disk.bodyRadius*1000,L=request.disk.bodyLength*1000;parts.push({shape:V.revolve([[0,0],[0,b],[L,b],[L,0]]),colour:V.DARK});for(const x of [0,L])parts.push({shape:V.line(V.ring(x,b),{closed:true}),colour:V.LINE,width:1.2});}
+ if(cavity){
+  const q=cavity.points,end=q.at(-1),colour=cavity.accepted?V.GLASS:V.REJECTED,ink=cavity.accepted?V.CAVITY:[.72,.13,.13];parts.push({shape:V.revolve(q),kind:'glass',colour,cavity:true});
+  for(const v of [q[0],end])parts.push({shape:V.line(V.ring(...v),{closed:true}),colour:cavity.rear&&v===end?V.BROWN:ink,width:cavity.rear&&v===end?2:1.4,dash:v===end?end[1]*.16:0,over:true,cavity:true});
+  for(const v of V.stations(q,11))parts.push({shape:V.line(V.ring(...v),{closed:true}),colour:[...ink,.3],width:1,over:true,cavity:true});
+  if(cavity.rear)parts.push({shape:V.revolve([[end[0],0],end]),kind:'glass',colour:[.72,.52,.22,.22],cavity:true});
+ }
+ const centre=middle(parts),[a,b]=V.extent(parts,[1,0,0,0,1,0,0,0,1]),long=Math.max(.9*R,.085*(b[0]-a[0])),tip=[tipX-.45*long,0,0];parts.push(...V.stream(tip,[1,0,0],long,[0,Math.max(.7*R,.3*long),0]));
+ return {parts,centre,unit:'mm',title:[title,...lines],label:'Three-dimensional picture: '+title,foot,notes:[{at:[tip[0]-long,0,0],text:'U',dx:-7,dy:4,align:'right'}],poses:{iso:[.62,.36]}};
+}
+const bodyLines=request=>{const g=request.geometry,R=number(request.disk.radius*1000)+' mm',b=['disk-cylinder','cylinder'].includes(g)?' · cylinder '+number(request.disk.bodyRadius*1000)+' × '+number(request.disk.bodyLength*1000)+' mm':'',cone=g==='cone'||g==='cylinder'&&request.cavitator.cylinderNose==='cone';return [(cone?number(request.cavitator.coneAngleDeg)+'° cone, radius ':'Disk, radius ')+R+b,flowText(request.flow)];};
+/* Picture of a solved case, or of the input where the result has no curve of its own. */
+function picture(r,request){
+ if(!view)return;
+ try{
+  let model=null;
+  if(panelResult(r))model=foilPicture(request,r);
+  else if(request.geometry!=='hydrofoil'){
+   const admitted=r.ok&&(!r.body||r.body.dryContained),mm=a=>a.map(v=>[v.x*1000,v.r*1000]),foot=['The curve of the result turned around the axis.'];
+   if(request.method==='analytical'&&r.ok)model=bodyPicture(request,'Analytical main envelope',bodyLines(request),['Estimated envelope with finite endpoints, turned around the axis. It has no physical closure.'],{points:mm(r.profile.main),accepted:admitted});
+   else if(request.method==='reference'&&r.ok)model=bodyPicture(request,'Disk cavity reference',bodyLines(request),['Published envelope with a finite endpoint, turned around the axis.'],{points:mm([...r.profile.front,...r.profile.main]),accepted:admitted});
+   else if(r.final?.nodes)model=bodyPicture(request,r.ok?'Forward BEM cavity':'Nonaccepted BEM trial',bodyLines(request),['The solved curve turned around the axis. The rear disk (brown) is an artificial closure.'],{points:mm(r.profile.full),accepted:admitted,rear:true});
+  }
+  if(model)view.show(model);
+ }catch(e){view.hide();}
+}
+/* The input geometry as a picture, next to its outline with axes. */
+function inputPicture(kind){
+ if(!view)return;const foot=['Input geometry only. No cavity or pressure has been calculated.'];
+ if(kind==='hydrofoil'){
+  const g=HydrofoilCavitation.parseNaca($('naca').value.trim()),c=+$('chord').value,a=(+$('alpha').value||0)*Math.PI/180,span=1.15*c,d=[Math.cos(a),Math.sin(a),0],tip=[-.14*c,-.14*c*Math.tan(a),0],parts=wing(ForwardHydrofoilCavitation.pointsFor(g,64).map(q=>[q[0]*c,q[1]*c]),c,span,null),centre=middle(parts);parts.push(...V.stream(tip,d,.26*c,[0,0,.42*span]));
+  view.show({parts,centre,unit:'mm',title:['Input geometry','NACA '+$('naca').value.trim()+' · chord '+number(c)+' mm · α = '+number(+$('alpha').value)+'°'],label:'Three-dimensional picture of the input section',foot,notes:[{at:[tip[0]-.26*c*d[0],tip[1]-.26*c*d[1],.42*span],text:'U',dx:-7,dy:4,align:'right'}]});
+ }else{
+  const request={geometry:kind,disk:{radius:+$('radius').value/1000,bodyRadius:+$('bodyRadius').value/1000,bodyLength:+$('bodyLength').value/1000},cavitator:{coneAngleDeg:+$('coneAngle').value,cylinderNose:$('cylinderNose').value},flow:{U:0,sigma:0}};
+  view.show(bodyPicture(request,'Input geometry',bodyLines(request).slice(0,1),foot));
+ }
+}
+function renderInputPreview(){$('inputPreview').hidden=false;const drawn=drawInput();if(drawn)try{inputPicture($('geometry').value);}catch(e){view?.hide();}else view?.hide();}
+function drawInput(){
+ const target=$('inputPreview');
  try{
   const kind=$('geometry').value,series=[];let note='Input geometry only. No cavity or pressure calculation has been completed.';
   if(kind==='hydrofoil'){
@@ -144,8 +221,8 @@ function renderInputPreview(){
     note+=' A cavity must contain the afterbody; this outline does not establish dry containment.';
    }
   }
-  target.innerHTML=chart(place(),'Input geometry · no cavity result',series,{equal:true,ylabel:kind==='hydrofoil'?'y (mm)':'r (mm)'})+'<figcaption>'+esc(note)+'</figcaption>';
- }catch(e){target.innerHTML='<figcaption>'+esc(e.message)+' No result is displayed.</figcaption>';}
+  target.innerHTML=chart(place('inputPreview'),'Input geometry · no cavity result',series,{equal:true,ylabel:kind==='hydrofoil'?'y (mm)':'r (mm)'})+'<figcaption>'+esc(note)+'</figcaption>';return true;
+ }catch(e){target.innerHTML='<figcaption>'+esc(e.message)+' No result is displayed.</figcaption>';return false;}
 }
 function showGuidance(r,request){
  const el=$('nextSteps');let text='';
@@ -218,8 +295,8 @@ function show(r,f,request){
   plot('pressurePlot','Free-surface pressure · solved trace', [{name:'Reconstructed Cp',color:'#075eb7',points:trace},{name:'Target −σ',color:'#333',dash:true,points:[[0,-f.sigma],[L,-f.sigma]]}],{ylabel:'Signed Cp'});
   $('caption').textContent='Full solved Riabouchinsky image geometry. The downstream disk is mathematical, not a physical cylinder base. The cylinder is permitted only when dry-contained; no wetted-cylinder or nonzero-incidence flow is inferred. Passing sampled equations does not establish experimental accuracy.';
  }else $('caption').textContent='No completed admitted curve. The target, search bounds and complete diagnostic records remain in Save JSON.';
- for(const id of ['geometryPlot','pressurePlot'])$(id).hidden=!$(id).innerHTML;
- $('inputPreview').hidden=Boolean($('geometryPlot').innerHTML);
+ drawFigures();
+ $('inputPreview').hidden=Boolean($('geometryPlot').innerHTML);if(!$('inputPreview').hidden)drawInput();picture(r,request);
  $('figures').disabled=!$('geometryPlot').querySelector('svg')&&!$('pressurePlot').querySelector('svg');
  if(r.source?.url&&/^https:\/\//.test(r.source.url)){$('modelSource').hidden=false;$('modelSource').innerHTML='Source: <a href="'+esc(r.source.url)+'" target="_blank" rel="noopener">'+esc(r.source.author||r.source.title)+' ('+esc(r.source.year||'source')+')</a>'+(analytical?' · drag Eq. '+esc(r.drag?.equation||'not evaluated')+'; main envelope Eq. 51':ref?' · disk reference Eqs. 31–34':'');}
  if(r.warnings?.length){$('modelWarnings').hidden=false;$('modelWarnings').innerHTML='<h2>Model warnings</h2><ul>'+r.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>';}
@@ -275,7 +352,7 @@ function exportMetadata(){
 $('save').onclick=()=>{try{download('cavitation-forward-case.json',JSON.stringify({schema:'cavitation-forward-case',version:1,inputs:read(),result,metadata:exportMetadata()},null,2),'application/json');}catch(e){error(e.message);}};
 $('open').onclick=()=>$('file').click();$('file').onchange=async()=>{try{const f=$('file').files[0];if(!f)return;if(f.size>25e6)throw Error('Case exceeds 25 MB.');const selectionRevision=uiRevision,text=await f.text();if(selectionRevision!==uiRevision)throw Error('Inputs changed while the case file was loading. Select the file again to replace them.');const v=JSON.parse(text);if(v.schema!=='cavitation-forward-case'||v.version!==1||!v.inputs)throw Error('Open a forward case JSON here. Existing inverse cases can be opened in Advanced inverse mode.');const o=v.inputs;if(!['hydrofoil','disk','disk-cylinder','cone','cylinder'].includes(o.geometry)||!['bem','reference','analytical'].includes(o.method)||o.geometry==='hydrofoil'&&o.method!=='bem'||['cone','cylinder'].includes(o.geometry)&&o.method!=='analytical')throw Error('This case has an unsupported geometry or method pairing. Its inputs were not loaded.');if(o.cavitator?.coneEnvelopeModel!==undefined&&!Object.hasOwn(CONE_FORMULAS,o.cavitator.coneEnvelopeModel))throw Error('This case has unsupported cone formulas. Its inputs were not loaded.');const values={geometry:o.geometry,method:o.method,inputMode:o.flow.mode,temperature:o.flow.temperatureC,speed:o.flow.U,pressure:o.flow.pInf/1000,sigma:o.flow.sigma,naca:o.foil.naca,alpha:o.foil.alpha,chord:o.foil.chord*1000,radius:o.disk.radius*1000,bodyRadius:o.disk.bodyRadius*1000,bodyLength:o.disk.bodyLength*1000,coneAngle:o.cavitator?.coneAngleDeg??150,coneEnvelopeModel:o.cavitator?.coneEnvelopeModel??'garabedian-logvinovich',cylinderNose:o.cavitator?.cylinderNose??'flat',budget:o.settings.maxSeconds};stop();clearOutput();for(const [id,value]of Object.entries(values))$(id).value=value;$('longDomain').checked=Boolean(o.settings.extendedResearchDomain);setupAdjustment='';controls();if([...$('mesh').options].some(q=>+q.value===o.settings.resolution))$('mesh').value=o.settings.resolution;else setupAdjustment=`Saved mesh ${o.settings.resolution} replaced by “${$('mesh').selectedOptions[0].text}” for the selected method. Flow inputs are unchanged.`;read();invalidate();status('Case inputs restored. Solve to recompute; stored curves are not trusted as fresh solutions.');}catch(e){error(e.message);}finally{$('file').value='';}};
 $('csv').onclick=()=>{if(!result)return;const r=result.result,lines=['# '+r.status,'# metadata '+JSON.stringify(exportMetadata()),'x,y,kind'];if(r.final?.nodes)for(const p of r.final.nodes)lines.push([p[0]*result.request.disk.radius,p[1]*result.request.disk.radius,'BEM-diagnostic-m'].join(','));if(r.profile?.main)for(const p of [...(r.profile.front||[]),...r.profile.main])lines.push([p.x,p.r,result.request.method==='analytical'?'source-main-envelope-estimate-m':'semiempirical-envelope-m'].join(','));if(panelResult(r))lines.push(...CavityPanelView.csv(r,result.request.foil.chord));else if(r.status==='fully-wetted')for(const p of r.points)lines.push([p[0]*result.request.foil.chord,p[1]*result.request.foil.chord,'fully-wetted-section-m'].join(','));const c=r.cavity||r.diagnosticCandidate;if(c?.height)for(const p of c.height)lines.push([p.x*result.request.foil.chord,p.y*result.request.foil.chord,r.acceptedForDisplay?'cavity-m':'rejected-trial-m'].join(','));download('cavity-shape.csv',lines.join('\n'),'text/csv');};
-$('figures').onclick=()=>{if(!result)return;download('cavity-figures.html','<!doctype html><meta charset="utf-8"><title>Cavity result</title><style>body{font:18px "Times New Roman";max-width:1100px;margin:auto}svg{width:100%}pre{font:12px Arial;white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f4f7;padding:12px}table{border-collapse:collapse;width:100%;font:14px Arial}th,td{text-align:left;border-bottom:1px solid #ddd;padding:7px}</style><h1>'+esc(result.result.status)+'</h1>'+['measuredError','geometryPlot','pressurePlot','numbers','modelSource','modelWarnings'].map(saved).join('')+'<p>'+esc($('caption').textContent)+'</p><pre>'+esc(JSON.stringify(exportMetadata(),null,2))+'</pre>','text/html');};
+$('figures').onclick=()=>{if(!result)return;download('cavity-figures.html','<!doctype html><meta charset="utf-8"><title>Cavity result</title><style>body{font:15px/1.5 "Segoe UI",system-ui,Arial,sans-serif;color:#1e2a35;max-width:1000px;margin:24px auto;padding:0 16px}h1{font-size:22px}h2{font-size:17px}svg{width:100%}pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f6f8;padding:12px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;border-bottom:1px solid #d5dce3;padding:6px}th{font-weight:400;color:#45535f}</style><h1>'+esc(result.result.status)+'</h1>'+['measuredError','geometryPlot','pressurePlot','numbers','modelSource','modelWarnings'].map(saved).join('')+'<p>'+esc($('caption').textContent)+'</p><pre>'+esc(JSON.stringify(exportMetadata(),null,2))+'</pre>','text/html');};
 if(document.body.dataset.geometry)$('geometry').value=document.body.dataset.geometry;
 controls();renderInputPreview();
 })();
