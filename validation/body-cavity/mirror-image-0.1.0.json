@@ -1,0 +1,484 @@
+{
+ "note": "Sphere with the cavity closed by a mirror image of the front of the sphere (Riabouchinsky), calculated with version 0.1.0 of the solver (28 December 2026, commit 4235c8f of this repository). Lengths in sphere radii. Kept to show what the closure changes.",
+ "table": [
+  {
+   "sigma": 0.01,
+   "detachmentAngle": 57.6666043,
+   "length": 265.257009,
+   "endX": 264.722165,
+   "maximumRadius": 5.79725079,
+   "volume": 19388.8202,
+   "dragCoefficient": 0.313584491
+  },
+  {
+   "sigma": 0.02,
+   "detachmentAngle": 57.7465361,
+   "length": 122.545621,
+   "endX": 122.011956,
+   "maximumRadius": 4.14055134,
+   "volume": 4624.99389,
+   "dragCoefficient": 0.317410846
+  },
+  {
+   "sigma": 0.05,
+   "detachmentAngle": 58.0303174,
+   "length": 43.1797486,
+   "endX": 42.6502781,
+   "maximumRadius": 2.68517354,
+   "volume": 702.64947,
+   "dragCoefficient": 0.329379731
+  },
+  {
+   "sigma": 0.1,
+   "detachmentAngle": 58.5917509,
+   "length": 19.1700434,
+   "endX": 18.6489109,
+   "maximumRadius": 1.9694881,
+   "volume": 171.659388,
+   "dragCoefficient": 0.350503522
+  },
+  {
+   "sigma": 0.2,
+   "detachmentAngle": 59.9169434,
+   "length": 8.27213447,
+   "endX": 7.77087959,
+   "maximumRadius": 1.48846959,
+   "volume": 42.2740011,
+   "dragCoefficient": 0.396263049
+  },
+  {
+   "sigma": 0.3,
+   "detachmentAngle": 61.4311659,
+   "length": 4.95268744,
+   "endX": 4.47447323,
+   "maximumRadius": 1.29257533,
+   "volume": 18.1630856,
+   "dragCoefficient": 0.446210149
+  },
+  {
+   "sigma": 0.4,
+   "detachmentAngle": 63.091491,
+   "length": 3.38229505,
+   "endX": 2.92972791,
+   "maximumRadius": 1.18628893,
+   "volume": 9.49636962,
+   "dragCoefficient": 0.50015125
+  },
+  {
+   "sigma": 0.5,
+   "detachmentAngle": 64.889135,
+   "length": 2.47187468,
+   "endX": 2.04750354,
+   "maximumRadius": 1.12106931,
+   "volume": 5.34060197,
+   "dragCoefficient": 0.558035168
+  },
+  {
+   "sigma": 0.6,
+   "detachmentAngle": 66.8240958,
+   "length": 1.87533952,
+   "endX": 1.48178419,
+   "maximumRadius": 1.0784232,
+   "volume": 2.98870735,
+   "dragCoefficient": 0.619861723
+  },
+  {
+   "sigma": 0.7,
+   "detachmentAngle": 68.9132195,
+   "length": 1.44953929,
+   "endX": 1.08975775,
+   "maximumRadius": 1.04962145,
+   "volume": 1.50348336,
+   "dragCoefficient": 0.685669152
+  }
+ ],
+ "curve": [
+  {
+   "sigma": 0.728297422,
+   "detachmentAngle": 69.5343762,
+   "length": 1.34964722,
+   "endX": 1.00000188,
+   "maximumRadius": 1.04328669,
+   "volume": 1.1796694,
+   "dragCoefficient": 0.704756193
+  },
+  {
+   "sigma": 0.678189561,
+   "detachmentAngle": 68.4409852,
+   "length": 1.53229671,
+   "endX": 1.16483734,
+   "maximumRadius": 1.05501203,
+   "volume": 1.7786036,
+   "dragCoefficient": 0.670731938
+  },
+  {
+   "sigma": 0.630558277,
+   "detachmentAngle": 67.4425458,
+   "length": 1.73151536,
+   "endX": 1.34790569,
+   "maximumRadius": 1.06843752,
+   "volume": 2.46798118,
+   "dragCoefficient": 0.639324894
+  },
+  {
+   "sigma": 0.585477549,
+   "detachmentAngle": 66.5277533,
+   "length": 1.9495252,
+   "endX": 1.55122039,
+   "maximumRadius": 1.08362645,
+   "volume": 3.26372527,
+   "dragCoefficient": 0.610416968
+  },
+  {
+   "sigma": 0.542967456,
+   "detachmentAngle": 65.6964321,
+   "length": 2.18842589,
+   "endX": 1.77685478,
+   "maximumRadius": 1.10064055,
+   "volume": 4.18423994,
+   "dragCoefficient": 0.583912125
+  },
+  {
+   "sigma": 0.503007398,
+   "detachmentAngle": 64.9385763,
+   "length": 2.45085521,
+   "endX": 2.02726559,
+   "maximumRadius": 1.11953888,
+   "volume": 5.25178116,
+   "dragCoefficient": 0.559647934
+  },
+  {
+   "sigma": 0.465540735,
+   "detachmentAngle": 64.2480097,
+   "length": 2.73960864,
+   "endX": 2.3051321,
+   "maximumRadius": 1.14038129,
+   "volume": 6.49268713,
+   "dragCoefficient": 0.537468637
+  },
+  {
+   "sigma": 0.430492811,
+   "detachmentAngle": 63.6204108,
+   "length": 3.05772211,
+   "endX": 2.61340605,
+   "maximumRadius": 1.16322863,
+   "volume": 7.93821234,
+   "dragCoefficient": 0.517207413
+  },
+  {
+   "sigma": 0.39776943,
+   "detachmentAngle": 63.0482573,
+   "length": 3.40865732,
+   "endX": 2.95541743,
+   "maximumRadius": 1.18814285,
+   "volume": 9.62575389,
+   "dragCoefficient": 0.498738724
+  },
+  {
+   "sigma": 0.367269095,
+   "detachmentAngle": 62.5279435,
+   "length": 3.79612551,
+   "endX": 3.33480956,
+   "maximumRadius": 1.21518906,
+   "volume": 11.5997802,
+   "dragCoefficient": 0.481903811
+  },
+  {
+   "sigma": 0.338887417,
+   "detachmentAngle": 62.0552511,
+   "length": 4.22425764,
+   "endX": 3.75563773,
+   "maximumRadius": 1.24443516,
+   "volume": 13.9133694,
+   "dragCoefficient": 0.466567918
+  },
+  {
+   "sigma": 0.312506985,
+   "detachmentAngle": 61.6259795,
+   "length": 4.69763047,
+   "endX": 4.22240517,
+   "maximumRadius": 1.27595276,
+   "volume": 16.6301659,
+   "dragCoefficient": 0.452598858
+  },
+  {
+   "sigma": 0.288015284,
+   "detachmentAngle": 61.2376302,
+   "length": 5.22126402,
+   "endX": 4.74008598,
+   "maximumRadius": 1.30981748,
+   "volume": 19.826222,
+   "dragCoefficient": 0.439865882
+  },
+  {
+   "sigma": 0.265300514,
+   "detachmentAngle": 60.8842716,
+   "length": 5.80082756,
+   "endX": 5.31425234,
+   "maximumRadius": 1.34610874,
+   "volume": 23.5927723,
+   "dragCoefficient": 0.428281661
+  },
+  {
+   "sigma": 0.24425346,
+   "detachmentAngle": 60.5639868,
+   "length": 6.44248253,
+   "endX": 5.95103127,
+   "maximumRadius": 1.38491183,
+   "volume": 28.0391521,
+   "dragCoefficient": 0.417733016
+  },
+  {
+   "sigma": 0.22476825,
+   "detachmentAngle": 60.2738573,
+   "length": 7.15309037,
+   "endX": 6.65723542,
+   "maximumRadius": 1.42631694,
+   "volume": 33.2966408,
+   "dragCoefficient": 0.408127129
+  },
+  {
+   "sigma": 0.206743006,
+   "detachmentAngle": 60.0112001,
+   "length": 7.94025113,
+   "endX": 7.44042043,
+   "maximumRadius": 1.47041998,
+   "volume": 39.5229729,
+   "dragCoefficient": 0.399379215
+  },
+  {
+   "sigma": 0.190081689,
+   "detachmentAngle": 59.773625,
+   "length": 8.81238245,
+   "endX": 8.30896471,
+   "maximumRadius": 1.51732414,
+   "volume": 46.9078147,
+   "dragCoefficient": 0.391412888
+  },
+  {
+   "sigma": 0.174688776,
+   "detachmentAngle": 59.5587209,
+   "length": 9.77881834,
+   "endX": 9.27216331,
+   "maximumRadius": 1.56713556,
+   "volume": 55.6794648,
+   "dragCoefficient": 0.384155993
+  },
+  {
+   "sigma": 0.160477689,
+   "detachmentAngle": 59.364489,
+   "length": 10.8498962,
+   "endX": 10.3403214,
+   "maximumRadius": 1.61997035,
+   "volume": 66.1128282,
+   "dragCoefficient": 0.377545414
+  },
+  {
+   "sigma": 0.147365351,
+   "detachmentAngle": 59.1890305,
+   "length": 12.0370755,
+   "endX": 11.5248681,
+   "maximumRadius": 1.67595073,
+   "volume": 78.539244,
+   "dragCoefficient": 0.371522982
+  },
+  {
+   "sigma": 0.135273491,
+   "detachmentAngle": 59.0306082,
+   "length": 13.3530586,
+   "endX": 12.8384785,
+   "maximumRadius": 1.73520637,
+   "volume": 93.3583213,
+   "dragCoefficient": 0.366035844
+  },
+  {
+   "sigma": 0.124128551,
+   "detachmentAngle": 58.8876351,
+   "length": 14.8119264,
+   "endX": 14.2952083,
+   "maximumRadius": 1.79787476,
+   "volume": 111.05232,
+   "dragCoefficient": 0.361035989
+  },
+  {
+   "sigma": 0.113861583,
+   "detachmentAngle": 58.7556499,
+   "length": 16.4293792,
+   "endX": 15.9106902,
+   "maximumRadius": 1.86410192,
+   "volume": 132.203748,
+   "dragCoefficient": 0.356470668
+  },
+  {
+   "sigma": 0.104407846,
+   "detachmentAngle": 58.6393658,
+   "length": 18.2225528,
+   "endX": 17.7021297,
+   "maximumRadius": 1.93404191,
+   "volume": 157.516142,
+   "dragCoefficient": 0.352318636
+  },
+  {
+   "sigma": 0.0957070694,
+   "detachmentAngle": 58.5345553,
+   "length": 20.2107167,
+   "endX": 19.6887325,
+   "maximumRadius": 2.00785796,
+   "volume": 187.840255,
+   "dragCoefficient": 0.348534621
+  },
+  {
+   "sigma": 0.0877028847,
+   "detachmentAngle": 58.440122,
+   "length": 22.4151457,
+   "endX": 21.8917563,
+   "maximumRadius": 2.08572282,
+   "volume": 224.205159,
+   "dragCoefficient": 0.345085886
+  },
+  {
+   "sigma": 0.080342734,
+   "detachmentAngle": 58.355069,
+   "length": 24.8594286,
+   "endX": 24.3347749,
+   "maximumRadius": 2.16781917,
+   "volume": 267.856307,
+   "dragCoefficient": 0.341942665
+  },
+  {
+   "sigma": 0.0735776669,
+   "detachmentAngle": 58.2784905,
+   "length": 27.5697212,
+   "endX": 27.0439302,
+   "maximumRadius": 2.25434006,
+   "volume": 320.301771,
+   "dragCoefficient": 0.33907788
+  },
+  {
+   "sigma": 0.0673621382,
+   "detachmentAngle": 58.209564,
+   "length": 30.5750259,
+   "endX": 30.048212,
+   "maximumRadius": 2.34548946,
+   "volume": 383.3685,
+   "dragCoefficient": 0.336466895
+  },
+  {
+   "sigma": 0.0616538082,
+   "detachmentAngle": 58.1475433,
+   "length": 33.9075019,
+   "endX": 33.3797682,
+   "maximumRadius": 2.44148277,
+   "volume": 459.270756,
+   "dragCoefficient": 0.33408728
+  },
+  {
+   "sigma": 0.0564133504,
+   "detachmentAngle": 58.0917184,
+   "length": 37.6028104,
+   "endX": 37.0742494,
+   "maximumRadius": 2.54254746,
+   "volume": 550.693403,
+   "dragCoefficient": 0.331918613
+  },
+  {
+   "sigma": 0.0516019703,
+   "detachmentAngle": 58.04154,
+   "length": 41.7004926,
+   "endX": 41.1711883,
+   "maximumRadius": 2.64891531,
+   "volume": 660.893472,
+   "dragCoefficient": 0.32994123
+  },
+  {
+   "sigma": 0.0471840275,
+   "detachmentAngle": 57.9962804,
+   "length": 46.2444022,
+   "endX": 45.7144279,
+   "maximumRadius": 2.76081826,
+   "volume": 793.817212,
+   "dragCoefficient": 0.328137265
+  },
+  {
+   "sigma": 0.043132731,
+   "detachmentAngle": 57.955644,
+   "length": 51.283157,
+   "endX": 50.7525814,
+   "maximumRadius": 2.8785426,
+   "volume": 954.262734,
+   "dragCoefficient": 0.326493538
+  },
+  {
+   "sigma": 0.0394189676,
+   "detachmentAngle": 57.9190962,
+   "length": 56.8706783,
+   "endX": 56.3395621,
+   "maximumRadius": 3.00236852,
+   "volume": 1148.05413,
+   "dragCoefficient": 0.324995937
+  },
+  {
+   "sigma": 0.0360158048,
+   "detachmentAngle": 57.8862631,
+   "length": 63.0667561,
+   "endX": 62.5351544,
+   "maximumRadius": 3.13259171,
+   "volume": 1382.26675,
+   "dragCoefficient": 0.323631597
+  },
+  {
+   "sigma": 0.0328983203,
+   "detachmentAngle": 57.8567923,
+   "length": 69.9376929,
+   "endX": 69.4056557,
+   "maximumRadius": 3.26952353,
+   "volume": 1665.49848,
+   "dragCoefficient": 0.322388782
+  },
+  {
+   "sigma": 0.0300434906,
+   "detachmentAngle": 57.8303297,
+   "length": 77.557014,
+   "endX": 77.0245857,
+   "maximumRadius": 3.41349284,
+   "volume": 2008.20186,
+   "dragCoefficient": 0.321256794
+  },
+  {
+   "sigma": 0.0274288348,
+   "detachmentAngle": 57.8065076,
+   "length": 86.006254,
+   "endX": 85.4734739,
+   "maximumRadius": 3.56479942,
+   "volume": 2423.03724,
+   "dragCoefficient": 0.320225089
+  },
+  {
+   "sigma": 0.0250360681,
+   "detachmentAngle": 57.7851248,
+   "length": 95.3758249,
+   "endX": 94.842729,
+   "maximumRadius": 3.72384541,
+   "volume": 2925.48667,
+   "dragCoefficient": 0.31928562
+  },
+  {
+   "sigma": 0.022847034,
+   "detachmentAngle": 57.7659357,
+   "length": 105.765989,
+   "endX": 105.232609,
+   "maximumRadius": 3.89101426,
+   "volume": 3534.35099,
+   "dragCoefficient": 0.318430246
+  },
+  {
+   "sigma": 0.0208449854,
+   "detachmentAngle": 57.7487191,
+   "length": 117.287928,
+   "endX": 116.754295,
+   "maximumRadius": 4.06671004,
+   "volume": 4272.51198,
+   "dragCoefficient": 0.317651539
+  }
+ ]
+}

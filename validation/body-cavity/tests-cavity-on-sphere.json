@@ -1,0 +1,33 @@
+{
+ "source": "P. A. Brandner, G. J. Walker, P. N. Niekamp, B. Anderson, An Investigation of Cloud Cavitation about a Sphere, 16th Australasian Fluid Mechanics Conference, Gold Coast, December 2007, pp. 1392-1398",
+ "url": "https://people.eng.unimelb.edu.au/imarusic/proceedings/16/Brandner2.pdf",
+ "reading": "Values given in the text of the paper, read on 30 December 2026. No force and no pressure on the sphere was measured.",
+ "sphere_diameter_m": 0.15,
+ "support": "sting",
+ "test_section_m": [
+  0.6,
+  0.6
+ ],
+ "reynolds_number": 1500000.0,
+ "inception_sigma": 1.0,
+ "start_deg_from_the_front": {
+  "sigma": [
+   1.0,
+   0.36
+  ],
+  "angle": [
+   97,
+   72
+  ],
+  "between": "linear in sigma"
+ },
+ "length_over_diameter": {
+  "1.0": 0.15,
+  "0.5": 2
+ },
+ "sheds_clouds_sigma": [
+  0.95,
+  0.4
+ ],
+ "supercavity_sigma": 0.36
+}

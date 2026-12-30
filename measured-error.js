@@ -6,7 +6,7 @@
   if(typeof module==='object'&&module.exports)module.exports=api;else root.MeasuredError=Object.freeze(api);
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  const FOIL='validation/cavity-panel-experiments.html',DRAG='validation/drag-measurements.html',NONE=DRAG+'#not-compared';
+  const FOIL='validation/cavity-panel-experiments.html',DRAG='validation/drag-measurements.html',BODY='validation/body-cavity.html#sphere-tests',NONE=DRAG+'#not-compared';
   const note=(text,href)=>({text,href}),SIZE=' The size of the cavity was not compared with measurements.';
   /* Measured drag of a sphere and of a spheroid two diameters long with a cavity: lines C_D = a + b sigma through the tests, a from the lowest to the highest of them.
      sigma and re: range of the tests, null when it is not reported. The numbers are those of validation/drag-measurements.json (May 1975). */
@@ -51,10 +51,12 @@
     return text?note(text+SIZE,DRAG):null;
   }
   const reference=()=>note('This envelope is a published semiempirical formula. It was not compared with measurements here.',NONE);
-  /* Sphere and spheroid: ratio = length / diameter, cavity = a developed cavity was solved, drag = its drag coefficient, reynolds = with the diameter, for water. */
-  function axisymmetric(ratio,cavity,sigma,drag,reynolds){
+  /* Sphere and spheroid: ratio = length / diameter, cavity = a developed cavity was solved, drag = its drag coefficient, reynolds = with the diameter, for water, onBody = the cavity ends on the body. */
+  const CLOUDS=' In a water tunnel the cavity on a sphere was unsteady and shed clouds for σ 0.95 to 0.4 (Reynolds number 1.5 × 10⁶).';
+  function axisymmetric(ratio,cavity,sigma,drag,reynolds,onBody){
     if(!cavity)return note('Flow without a cavity was not compared with measurements. In a real flow the liquid separates from the rear of the body, which is not in this calculation.',NONE);
-    if(dragTests(ratio).length)return note(dragSentence(ratio,sigma,drag,reynolds)+(isSphere(ratio)?' The cavity starts at 58° to 63° from the front here and at 69° to 88° in experiments.':'')+SIZE,DRAG);
+    if(onBody)return note('We know no measured drag for a cavity that ends on the body. The calculated drag is not reliable there, because the model has no wake.'+(isSphere(ratio)?CLOUDS+' It started at 97° from the front at σ 1.0 and at 72° at σ 0.36; the calculated start is 10° to 21° further upstream. At σ 1.0 it was 0.15 diameters long, in the calculation 0.52.':''),BODY);
+    if(dragTests(ratio).length)return note(dragSentence(ratio,sigma,drag,reynolds)+(isSphere(ratio)?' The cavity starts at 58° to 63° from the front here and at 69° to 88° in experiments.'+(sigma>=.4?CLOUDS:''):'')+SIZE,DRAG);
     return note('We know no measurement for this body. The calculated drag is 15 to 21 % too high for a sphere and 24 to 34 % too high for a spheroid two diameters long.',DRAG);
   }
   const bubble=()=>note('This calculation was not compared with measurements.',NONE);
@@ -64,5 +66,5 @@
     element.hidden=!v;
     element.innerHTML=v?'<strong>Against measurements.</strong> '+escape(v.text)+' <a href="'+escape(typeof document==='undefined'?v.href:new URL(v.href,document.baseURI).href)+'">Comparison</a>':'';
   }
-  return {VERSION:'0.2.0',hydrofoil,disk,analytical,reference,axisymmetric,dragTests,dragAt,bubble,show};
+  return {VERSION:'0.3.0',hydrofoil,disk,analytical,reference,axisymmetric,dragTests,dragAt,bubble,show};
 });

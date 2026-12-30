@@ -1,5 +1,5 @@
 {
- "version": "0.1.0",
+ "version": "0.2.0",
  "part": "wetted",
  "rows": [
   {
@@ -20,7 +20,7 @@
   {
    "ratio": 1,
    "panels": 320,
-   "largestSpeedError": 0.0000240853736
+   "largestSpeedError": 0.0000240853735
   },
   {
    "ratio": 2,

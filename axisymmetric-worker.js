@@ -1,4 +1,4 @@
-importScripts('axisymmetric.js?v=0.1.0','axisymmetric-body-cavity.js?v=0.1.0');
+importScripts('axisymmetric.js?v=0.1.0','axisymmetric-body-cavity.js?v=0.2.0');
 /* Fully wetted flow, developed cavity, or all cavities of one body against the cavitation number. */
 self.onmessage=function(e){
   const o=e.data,say=message=>self.postMessage({type:'progress',message}),wet=o=>AxisymmetricBEM.solve({...o,cavityMode:'fully-wetted'});
