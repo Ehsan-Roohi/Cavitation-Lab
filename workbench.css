@@ -95,8 +95,8 @@ details p,details li{color:var(--soft);font-size:13.5px;line-height:1.55}
 #settings{display:flex;flex-direction:column;padding:0}
 #settings>h2{order:-2}
 #settings>.buttons,#settings>.controls:last-child{order:-1;display:flex;flex-wrap:nowrap;gap:6px;margin:0!important;padding:9px 12px;border-bottom:1px solid var(--line);background:#fff}
-#settings #solve{flex:1 1 auto;min-height:36px;padding:4px 8px;font-size:14.5px;white-space:nowrap}
-#settings #cancel{min-height:36px}
+#settings #solve{flex:1 1 0;min-width:0;min-height:36px;padding:4px 6px;font-size:14px}
+#settings #cancel{min-height:36px;padding:4px 8px}
 #settings label,#exampleSection label{position:relative;display:block;margin:0;border-bottom:1px solid var(--row);background:#fff;color:var(--ink);font-size:14px}
 .cap{display:block;padding:5px 12px 4px;border-bottom:1px solid var(--row);background:var(--tray);color:var(--label);font-size:13px;font-weight:500;line-height:18px}
 :is(#settings,#exampleSection,.fields) label>:is(input,select){display:block;width:100%;min-width:0;height:34px;margin:0;padding:0 12px;border:1px solid transparent;border-radius:0;background-color:#fff;color:var(--ink);font:500 14.5px/1.3 var(--font);font-variant-numeric:tabular-nums}
@@ -167,7 +167,7 @@ progress{display:block;width:100%;height:8px;margin:0 0 6px;accent-color:var(--b
 .stage{position:relative;isolation:isolate;background:var(--view);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .stage:active{cursor:grabbing}
 .stage>.sheet{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#view3d .stage{height:clamp(300px,37vw,560px)}
+#view3d .stage{height:clamp(330px,37vw,560px)}
 .view-foot{display:flex;flex-wrap:wrap;gap:0;border-top:1px solid var(--line);background:var(--strip);color:var(--soft);font-size:12.5px;line-height:1.4}
 .view-foot span{padding:5px 12px}
 .view-foot span+span{border-left:1px solid var(--line)}

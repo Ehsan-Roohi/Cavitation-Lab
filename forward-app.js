@@ -162,8 +162,8 @@ function foilPicture(request,r){
 /* Nose, afterbody and cavity of the axisymmetric cases. cavity: {points [x, r] in mm, accepted, rear (artificial disk) or open (finite endpoint)}. */
 function bodyPicture(request,title,lines,foot,cavity){
  const R=request.disk.radius*1000,kind=request.geometry,cone=kind==='cone'||kind==='cylinder'&&request.cavitator.cylinderNose==='cone',tipX=cone?-R/Math.tan(request.cavitator.coneAngleDeg*Math.PI/360):0,parts=[];
- parts.push({shape:V.revolve(cone?[[tipX,0],[0,R],[0,0]]:[[0,0],[0,R]]),colour:V.STEEL},{shape:V.line(V.ring(0,R),{closed:true}),colour:V.LINE,width:1.6});
- if(kind==='disk-cylinder'||kind==='cylinder'){const b=request.disk.bodyRadius*1000,L=request.disk.bodyLength*1000;parts.push({shape:V.revolve([[0,0],[0,b],[L,b],[L,0]]),colour:V.DARK});for(const x of [0,L])parts.push({shape:V.line(V.ring(x,b),{closed:true}),colour:V.LINE,width:1.2});}
+ parts.push({shape:V.revolve(cone?[[tipX,0],[0,R],[0,0]]:[[0,0],[0,R]]),colour:V.STEEL,near:!cone},{shape:V.line(V.ring(0,R),{closed:true}),colour:V.LINE,width:1.6});
+ if(kind==='disk-cylinder'||kind==='cylinder'){const b=request.disk.bodyRadius*1000,L=request.disk.bodyLength*1000;parts.push({shape:V.revolve([[0,b],[L,b],[L,0]]),colour:V.DARK},{shape:V.line(V.ring(L,b),{closed:true}),colour:V.LINE,width:1.2});}      // open at the nose, which closes it and is drawn nearer: two faces in one plane would show speckles
  if(cavity){
   const q=cavity.points,end=q.at(-1),colour=cavity.accepted?V.GLASS:V.REJECTED,ink=cavity.accepted?V.CAVITY:[.72,.13,.13];parts.push({shape:V.revolve(q),kind:'glass',colour,cavity:true});
   for(const v of [q[0],end])parts.push({shape:V.line(V.ring(...v),{closed:true}),colour:cavity.rear&&v===end?V.BROWN:ink,width:cavity.rear&&v===end?2:1.4,dash:v===end?end[1]*.16:0,over:true,cavity:true});

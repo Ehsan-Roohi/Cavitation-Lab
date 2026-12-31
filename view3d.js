@@ -109,7 +109,7 @@ gl_Position=vec4(2.*at.x/uW.x-1.,1.-2.*at.y/uW.y,-z*uS.w-.0025,1.);}`,
       const {R}=item,columns=[R[0],R[3],R[6],R[1],R[4],R[7],R[2],R[5],R[8]],place=[item.x,item.y,item.scale,1/(1.02*reach(item))];
       for(const part of item.parts){
         if(!when(part))continue;const {shape}=part,q=shape.position?shade:stroke,s=stored(shape);gl.useProgram(q.p);gl.uniformMatrix3fv(q.u.uR,false,columns);gl.uniform3fv(q.u.uC,item.centre);gl.uniform4fv(q.u.uS,place);gl.uniform2f(q.u.uW,W,H);
-        if(q===shade){gl.uniform1i(q.u.uKind,part.kind==='glass'?2:part.kind==='scale'?1:0);gl.uniform4fv(q.u.uColour,part.colour?.length===4?part.colour:[...(part.colour||STEEL),1]);if(part.kind==='scale'){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,strip(part.scale));gl.uniform1i(q.u.uScale,0);}gl.enable(gl.POLYGON_OFFSET_FILL);}
+        if(q===shade){gl.uniform1i(q.u.uKind,part.kind==='glass'?2:part.kind==='scale'?1:0);gl.uniform4fv(q.u.uColour,part.colour?.length===4?part.colour:[...(part.colour||STEEL),1]);if(part.kind==='scale'){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,strip(part.scale));gl.uniform1i(q.u.uScale,0);}if(part.near)gl.disable(gl.POLYGON_OFFSET_FILL);else gl.enable(gl.POLYGON_OFFSET_FILL);}
         else{gl.uniform1f(q.u.uWide,part.width||1.2);gl.uniform1f(q.u.uDash,part.dash||0);gl.uniform4fv(q.u.uColour,part.colour?.length===4?part.colour:[...(part.colour||LINE),1]);gl.disable(gl.POLYGON_OFFSET_FILL);}
         s.list.forEach(([b,n],i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0);});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,s.index);gl.drawElements(gl.TRIANGLES,s.count,gl.UNSIGNED_SHORT,0);
       }
@@ -141,26 +141,37 @@ gl_Position=vec4(2.*at.x/uW.x-1.,1.-2.*at.y/uW.y,-z*uS.w-.0025,1.);}`,
   /* The colour scale: upright at the right edge, or lying below the title in a narrow window. */
   function legend(pen,{title,range,scale,labels},W,H,top,lying){
     const n=scale.length,at=v=>(v-range.lo)/(range.hi-range.lo);font(pen,12,600);pen.fillStyle=INK;pen.strokeStyle='#38444f';pen.lineWidth=1;
-    if(lying){const w=Math.min(260,W-28),x=14,y=top+18;pen.textAlign='left';pen.fillText(title,x,top+10);scale.forEach((c,i)=>{pen.fillStyle=`rgb(${c})`;pen.fillRect(x+w*i/n,y,w/n+.5,11);});pen.strokeRect(x+.5,y+.5,w-1,11);font(pen,11.5);pen.fillStyle=INK;let end=-99;for(const v of labels){const t=plain(v),l=pen.measureText(t).width,p=Math.max(x+l/2,Math.min(x+w-l/2,x+w*at(v)));if(p-l/2<end+7)continue;pen.textAlign='center';pen.fillText(t,p,y+24);end=p+l/2;}return y+28;}
+    if(lying){const w=Math.min(260,W-28),x=14,y=top+18;pen.textAlign='left';pen.fillText(title,x,top+10);scale.forEach((c,i)=>{pen.fillStyle=`rgb(${c})`;pen.fillRect(x+w*i/n,y,w/n+.5,11);});pen.strokeRect(x+.5,y+.5,w-1,11);font(pen,11.5);pen.fillStyle=INK;const last=labels.at(-1),free=x+w-pen.measureText(plain(last)).width-7;let end=-99;for(const v of labels){const t=plain(v),l=pen.measureText(t).width,p=Math.max(x+l/2,Math.min(x+w-l/2,x+w*at(v)));if(p-l/2<end+7||v!==last&&p+l/2>free)continue;pen.textAlign='center';pen.fillText(t,p,y+24);end=p+l/2;}return y+28;}
     const h=Math.min(300,H-top-76),b=16;font(pen,11.5);const wide=Math.max(...labels.map(v=>pen.measureText(plain(v)).width)),x=W-22-wide-b-5,y=top+24;
     font(pen,12,600);pen.textAlign='right';pen.fillStyle=INK;pen.fillText(title,W-14,top+8);
     scale.forEach((c,i)=>{pen.fillStyle=`rgb(${c})`;pen.fillRect(x,y+h-h*(i+1)/n,b,h/n+.5);});pen.strokeRect(x+.5,y+.5,b-1,h-1);if(n<=20){pen.lineWidth=.6;pen.beginPath();for(let i=1;i<n;i++){pen.moveTo(x,y+h*i/n);pen.lineTo(x+b,y+h*i/n);}pen.stroke();pen.lineWidth=1;}
     font(pen,11.5);pen.fillStyle=INK;pen.textAlign='left';let end=1e9;for(const v of labels){const p=y+h-h*at(v);if(p>end-12)continue;pen.beginPath();pen.moveTo(x+b,p);pen.lineTo(x+b+4,p);pen.stroke();pen.fillText(plain(v),x+b+7,p+4);end=p;}
     return y+h;
   }
-  /* The three axes, seen as the shape is seen. */
+  /* Where the texts in the upper left corner end: title and lines of at most `most` px, and below them the lying colour scale if there is one. Measured on a sheet that nobody sees. */
+  let gauge=null;const headroom=(title,most,scale,W)=>{gauge=gauge||document.createElement('canvas').getContext('2d');const y=heading(gauge,title,most);return scale?legend(gauge,scale,W,0,y+6,true):y;};
+  /* The three axes, seen as the shape is seen; in a narrow sheet smaller and closer to the corner. Returns the box [left, top, right, bottom] that they need. */
   function triad(pen,R,x,y,names=['x','y','z'],l=27){
+    if(pen.canvas.clientWidth<560){x-=10;y+=10;l=20;}
     const d=[0,1,2].map(k=>({k,x:R[k],y:R[3+k],z:R[6+k]})).sort((a,b)=>a.z-b.z);font(pen,12,650);pen.textAlign='center';
     for(const a of d){const u=a.x*l,v=-a.y*l,m=Math.hypot(u,v),c=AXES['xyz'.indexOf(names[a.k])];pen.strokeStyle=pen.fillStyle=c;pen.lineWidth=2;if(m>5){const e=[u/m,v/m];pen.beginPath();pen.moveTo(x,y);pen.lineTo(x+u-e[0]*6,y+v-e[1]*6);pen.stroke();pen.beginPath();pen.moveTo(x+u,y+v);pen.lineTo(x+u-e[0]*8-e[1]*3.6,y+v-e[1]*8+e[0]*3.6);pen.lineTo(x+u-e[0]*8+e[1]*3.6,y+v-e[1]*8-e[0]*3.6);pen.fill();pen.fillText(names[a.k],x+u+e[0]*9,y+v+e[1]*9+4);}else{pen.beginPath();pen.arc(x,y,4.5,0,7);pen.stroke();}}
-    pen.fillStyle='#5c6b79';pen.beginPath();pen.arc(x,y,3.2,0,7);pen.fill();
+    pen.fillStyle='#5c6b79';pen.beginPath();pen.arc(x,y,3.2,0,7);pen.fill();return [x-l-15,y-l-15,x+l+15,y+l+15];
   }
-  /* A bar with a round length; x, y is its right end. */
+  /* A bar with a round length; x, y is its right end. The 0 is left out where the bar is too short for both numbers. Returns the width it takes. */
   function scaleBar(pen,scale,unit,x,y,most=120){
     const raw=most/scale,p=10**Math.floor(Math.log10(raw)),long=p*[5,2,1].find(k=>k*p<=raw),w=long*scale,x0=x-w;pen.lineWidth=1;pen.strokeStyle='#38444f';for(let i=0;i<4;i++){pen.fillStyle=i%2?'#ffffff':'#38444f';pen.fillRect(x0+w*i/4,y-5,w/4,5);}pen.strokeRect(x0+.5,y-4.5,w-1,4);
-    font(pen,11.5);pen.fillStyle=INK;pen.textAlign='left';pen.fillText('0',x0-1,y-9);pen.textAlign='right';pen.fillText(plain(long)+' '+unit,x+1,y-9);
+    font(pen,11.5);pen.fillStyle=INK;const t=plain(long)+' '+unit;pen.textAlign='right';pen.fillText(t,x+1,y-9);const l=pen.measureText(t).width;if(w-l>pen.measureText('0').width+6){pen.textAlign='left';pen.fillText('0',x0-1,y-9);}return Math.max(w,l);
   }
-  /* A short text at a point of the picture, on a light ground so that it can be read above a shape. */
-  function note(pen,text,x,y,align='left'){font(pen,12,600);const w=pen.measureText(text).width,l=align==='right'?x-w:align==='center'?x-w/2:x;pen.fillStyle='rgba(255,255,255,.72)';pen.fillRect(l-3,y-11,w+6,15);pen.fillStyle=INK;pen.textAlign='left';pen.fillText(text,l,y);}
+  /* A short text beside the point x, y of a sheet of the size W x H, on a light ground so that it can be read above a shape. It takes the first place, to the right, to the left, above
+     (align 'right': only to the left), where it is inside the sheet and on none of the boxes in `taken`; without such a place it is left out. Returns its box or null. */
+  function note(pen,{text,dx=8,dy=20,align='left'},x,y,W,H,taken=[]){
+    font(pen,12,600);const w=pen.measureText(text).width;if(x<0||x>W||y<0||y>H)return null;
+    for(const [s,t] of align==='right'?[[1,1]]:[[1,1],[-1,1],[-1,-1],[1,-1]]){
+      const l=x+s*dx-((align==='right')===(s>0)?w:0),b=t>0?y+dy:y-dy+9;if(l<4||l+w>W-4||b<13||b>H-6||taken.some(v=>l-3<v[2]&&l+w+3>v[0]&&b-11<v[3]&&b+4>v[1]))continue;
+      pen.fillStyle='rgba(255,255,255,.72)';pen.fillRect(l-3,b-11,w+6,15);pen.fillStyle=INK;pen.textAlign='left';pen.fillText(text,l,b);return [l-3,b-11,l+w+3,b+4];
+    }
+    return null;
+  }
 
   /* Rows of the rotation for a view from the side turned by yaw and raised by pitch: x to the right, y up, z towards the viewer. */
   const turned=(yaw,pitch)=>{const a=Math.cos(yaw),b=Math.sin(yaw),c=Math.cos(pitch),d=Math.sin(pitch);return [a,0,b,d*b,c,-d*a,-c*b,d,c*a];};
@@ -176,12 +187,13 @@ gl_Position=vec4(2.*at.x/uW.x-1.,1.-2.*at.y/uW.y,-z*uS.w-.0025,1.);}`,
     strip.innerHTML='<span class="group" role="group" aria-label="Direction of view">'+Object.entries(POSES).map(([k,[t]])=>`<button type="button" data-pose="${k}">${t}</button>`).join('')+'</span><span class="group" role="group" aria-label="Size of the picture"><button type="button" data-zoom="0.8" aria-label="Smaller">−</button><button type="button" data-zoom="0">Fit</button><button type="button" data-zoom="1.25" aria-label="Larger">+</button></span><label class="tick" data-for="colours"><input type="checkbox" checked>Pressure colours</label><label class="tick" data-for="cavity"><input type="checkbox" checked>Cavity</label><button type="button" class="save-view">Save picture</button>';
     stage.tabIndex=0;stage.setAttribute('role','img');host.replaceChildren(strip,stage,foot);host.hidden=false;
     let model=null,pose='iso',yaw=0,pitch=0,zoom=1,shift=[0,0],item=null,drag=null,fit=1,base=[0,0];const show={colours:true,cavity:true},visible=()=>model.parts.filter(p=>(show.cavity||!p.cavity)&&(p.kind!=='scale'||show.colours)&&(!p.instead||!show.colours));
-    const lying=W=>W<560,room=(W,H)=>{const top=model.legend&&show.colours&&lying(W)?128:74;return lying(W)?[14,top,W-14,H-58]:[28,58,W-(model.legend&&show.colours?112:28),H-50];};
-    function fitted(){const W=stage.clientWidth,H=stage.clientHeight,R=turned(yaw,pitch),[a,b]=extent(visible(),R),[l,t,r,d]=room(W,H);fit=Math.min((r-l)/Math.max(b[0]-a[0],1e-9),(d-t)/Math.max(b[1]-a[1],1e-9));const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],c=model.centre,q=[R[0]*c[0]+R[1]*c[1]+R[2]*c[2],R[3]*c[0]+R[4]*c[1]+R[5]*c[2]];base=[(l+r)/2-fit*(m[0]-q[0]),(t+d)/2+fit*(m[1]-q[1]),(l+r)/2,(t+d)/2];}
+    const lying=W=>W<560,scaled=()=>show.colours&&model.legend||null;
+    /* The room for the shapes: below the texts, and above the axes in the lower left corner or beside them. The larger picture wins. */
+    const rooms=(W,H)=>{const low=lying(W),top=headroom(model.title,low?W-28:W-150,low&&scaled(),W)+6,l=!low?28:model.notes?22:14,r=W-(low?14:scaled()?112:28),c=low?71:88;return [[l,top,r,H-c-9],[c+(model.notes?20:6),top,r,H-46]];};
+    function fitted(){const W=stage.clientWidth,H=stage.clientHeight,R=turned(yaw,pitch),[a,b]=extent(visible(),R),size=([l,t,r,d])=>Math.min((r-l)/Math.max(b[0]-a[0],1e-9),(d-t)/Math.max(b[1]-a[1],1e-9)),[p,o]=rooms(W,H),[l,t,r,d]=size(o)>size(p)?o:p;fit=size([l,t,r,d]);const m=[(a[0]+b[0])/2,(a[1]+b[1])/2],c=model.centre,q=[R[0]*c[0]+R[1]*c[1]+R[2]*c[2],R[3]*c[0]+R[4]*c[1]+R[5]*c[2]];base=[(l+r)/2-fit*(m[0]-q[0]),(t+d)/2+fit*(m[1]-q[1]),(l+r)/2,(t+d)/2];}
     function paint(pen,W,H){
-      const low=lying(W),left=low?W-28:W-150;let y=heading(pen,model.title,left);if(model.legend&&show.colours)legend(pen,model.legend,W,H,low?y+6:14,low);
-      triad(pen,item.R,46,H-46);scaleBar(pen,item.scale,model.unit,W-16,H-14,Math.min(130,W*.3));
-      for(const n of model.notes||[]){if(n.cavity&&!show.cavity)continue;const [x,v]=project(item,n.at);note(pen,n.text,x+(n.dx||0),v+(n.dy||0),n.align);}
+      const low=lying(W),y=heading(pen,model.title,low?W-28:W-150),end=scaled()?legend(pen,model.legend,W,H,low?y+6:14,low):0,taken=[triad(pen,item.R,46,H-46),[W-20-scaleBar(pen,item.scale,model.unit,W-16,H-14,Math.min(130,W*.3)),H-36,W,H],[0,0,low?W:360,low?Math.max(y,end):y],...(end&&!low?[[W-84,0,W,end+8]]:[])];
+      for(const n of (model.notes||[]).slice().sort((a,b)=>(b.align==='right')-(a.align==='right')))if(!n.cavity||show.cavity){const box=note(pen,n,...project(item,n.at),W,H,taken);if(box)taken.push(box);}
     }
     function draw(){if(!model||!stage.clientWidth)return;item={parts:visible(),R:turned(yaw,pitch),centre:model.centre,scale:fit*zoom,x:base[2]+(base[0]-base[2])*zoom+shift[0],y:base[3]+(base[1]-base[3])*zoom+shift[1]};sheets.frame([item],paint);for(const b of strip.querySelectorAll('[data-pose]'))b.setAttribute('aria-pressed',String(b.dataset.pose===pose));}
     function look(name){const p=(model?.poses||{})[name]||POSES[name].slice(1);pose=name;[yaw,pitch]=p;zoom=1;shift=[0,0];if(model&&stage.clientWidth){fitted();draw();}}
@@ -203,5 +215,5 @@ gl_Position=vec4(2.*at.x/uW.x-1.,1.-2.*at.y/uW.y,-z*uS.w-.0025,1.);}`,
       hide(){host.hidden=true;model=null;},draw,look
     };
   }
-  return {STEEL,DARK,CUT,GLASS,REJECTED,LINE,CAVITY,BROWN,colour,ticks,bands,extrude,revolve,flat,stream,stations,line,ring,layer,open,heading,legend,triad,scaleBar,note,font,broken,plain,turned,project,extent};
+  return {STEEL,DARK,CUT,GLASS,REJECTED,LINE,CAVITY,BROWN,colour,ticks,bands,extrude,revolve,flat,stream,stations,line,ring,layer,open,heading,legend,headroom,triad,scaleBar,note,font,broken,plain,turned,project,extent};
 });

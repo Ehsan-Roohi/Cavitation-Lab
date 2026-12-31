@@ -97,8 +97,8 @@ function bodyLayout(W){
  const full=W===FULL,cases=shown(),q=quantity(),range=colourRange(),two=cases.length>1,parts=cases.map(r=>drawnPart(r,two?5:9)),box=full?two?[370,262]:[690,275]:[W-40,two?180:275],scale=Math.min(...parts.map(p=>fit(p,...box)));
  const title=q.title+(q.unit?' ('+q.unit+')':'')+(two?'':result.cavity?' · developed cavity':' · fully wetted flow'),head=broken(W,title,W-40,17,'600'),names=two?['Current: '+caseName(result),'Kept: '+caseName(kept)].map(t=>broken(W,t,W-40,15)):[[]];
  const notes=[];if(cases.some(r=>!r.cavity))notes.push('Between the black lines'+(two&&cases.some(r=>r.cavity)?' (wetted case)':'')+': below vapour pressure');if(cases.some(r=>r.cavity)){const on=cases.filter(r=>r.cavity).map(r=>r.cavity.onBody);notes.push('Light blue: cavity'+(parts.some(p=>p.cut)?', only its first part is drawn':'')+(on.every(v=>v)?'. Black lines: its start and its end':'. Black line: its start'+(on.some(v=>v)?', and its end where that is on the body':'')));}notes.push('Drag to rotate, click to read.');
- const [bx,by]=full?[650,365]:[20,38+22*head.length];let y=Math.max(by+46,142);const spots=full?two?[{x:215,y:212,name:56},{x:605,y:212,name:56}]:[{x:W/2,y:205}]:names.map(lines=>{const name=y+12,top=lines.length?name+19*(lines.length-1)+8:y;y=top+box[1]+6;return {x:W/2,y:top+box[1]/2,name};});
- const text=notes.flatMap(t=>FigureFit.lines(t,full?600:W-40,13,SANS)),first=full?420-18*(text.length-1):y+20,H=full?430:Math.max(first+18*(text.length-1)+12,y+94);return {full,cases,q,range,two,parts,scale,title,head,names,spots,bx,by,text,first,H};
+ const [bx,by]=full?[650,365]:[20,38+22*head.length];let y=Math.max(by+46,142);const start=y,spots=full?two?[{x:215,y:212,name:56},{x:605,y:212,name:56}]:[{x:W/2,y:205}]:names.map(lines=>{const name=y+12,top=lines.length?name+19*(lines.length-1)+8:y;y=top+box[1]+6;return {x:W/2,y:top+box[1]/2,name};});
+ const text=notes.flatMap(t=>FigureFit.lines(t,full?600:W-40,13,SANS)),first=full?420-18*(text.length-1):y+20,H=full?430:Math.max(first+18*(text.length-1)+12,y+94);return {full,cases,q,range,two,parts,scale,title,head,names,spots,bx,by,text,first,H,top:full?43:start};
 }
 function bodySvg(W){
  if(!result)return '';const {cases,q,range,two,parts,scale,head,names,spots,bx,by,text,first,H}=bodyLayout(W),at=v=>bx+210*(v-range.lo)/(range.hi-range.lo||1);
@@ -129,19 +129,23 @@ function drawSolid(){
  if(!sheets||!stage.clientWidth)return;const R=seen();
  if(!result){                                                  // the input body, before anything is solved
   const o=Object.fromEntries(['radius','length'].map(k=>[k,Number($(k).value)])),n=96,H=stage.clientHeight,W=stage.clientWidth;if(!(o.radius>0&&o.length>0)){sheets.frame([],null);return;}
-  const body=Array.from({length:n+1},(_,i)=>({x:-o.length/2*Math.cos(Math.PI*i/n),r:i%n?o.radius*Math.sin(Math.PI*i/n):0})),part={body,lo:-o.length/2,hi:o.length/2},scale=fit(part,W<560?W-60:W-260,H-150);
+  $('body3d').style.paddingTop='';const body=Array.from({length:n+1},(_,i)=>({x:-o.length/2*Math.cos(Math.PI*i/n),r:i%n?o.radius*Math.sin(Math.PI*i/n):0})),part={body,lo:-o.length/2,hi:o.length/2},scale=fit(part,W<560?W-60:W-260,H-150);
   const item={parts:[{shape:V.revolve(body.map(p=>[p.x,p.r])),colour:V.STEEL},...(W<560?[]:upstream(part.lo,1/scale))],R,centre:[0,0,0],scale,x:W/2,y:H/2};
   sheets.frame([item],(pen,W,H)=>{V.heading(pen,['Input geometry',bodyName({geometry:$('geometry').value,...o}),'No flow has been calculated.'],W-28);corner(pen,item,W,H);});return;
  }
- const box=$('body3d'),W=place(box),L=bodyLayout(W),k=box.clientWidth/W,left=box.offsetLeft,one=!L.two&&L.full,items=L.cases.map((r,i)=>{const p=L.parts[i],scale=k*L.scale;return {parts:[...solid(r,p,L.range),...(one?upstream(p.lo,1/scale):[])],R,centre:[(p.lo+p.hi)/2,0,0],scale,x:left+k*L.spots[i].x,y:k*L.spots[i].y};});
+ const box=$('body3d'),W=place(box),L=bodyLayout(W),k=box.clientWidth/W,left=box.offsetLeft,one=!L.two&&L.full,most=stage.clientWidth-(L.full?170:28);
+ const lines=L.two?[L.title]:[L.title,bodyName({geometry:result.geometry,...result.inputs}),`U = ${short(result.inputs.speed)} m/s · σ = ${short(sigmaOf(result))}`];if(L.parts.some(p=>p.cut))lines.push('Only the first part of the cavity is drawn.');
+ const {lo,hi}=L.range,gap=.07*(hi-lo),scale={title:L.q.label+(L.q.unit?' ('+L.q.unit+')':'')+(L.range.fixed?', fixed range':''),range:L.range,scale:shades(L.range),labels:[lo,...V.ticks(lo,hi,7).filter(v=>v>lo+gap&&v<hi-gap),hi]};
+ /* The texts keep their size where the drawing is made smaller. Drawing and picture then move down together, so that no body lies under a text. */
+ const down=one?0:Math.max(0,Math.ceil(V.headroom(lines,most,!L.full&&scale,stage.clientWidth)+6-k*L.top));box.style.paddingTop=down?down+'px':'';
+ const items=L.cases.map((r,i)=>{const p=L.parts[i],scale=k*L.scale;return {parts:[...solid(r,p,L.range),...(one?upstream(p.lo,1/scale):[])],R,centre:[(p.lo+p.hi)/2,0,0],scale,x:left+k*L.spots[i].x,y:down+k*L.spots[i].y};});
  sheets.frame(items,(pen,w,h)=>{
-  const lines=L.two?[L.title]:[L.title,bodyName({geometry:result.geometry,...result.inputs}),`U = ${short(result.inputs.speed)} m/s · σ = ${short(sigmaOf(result))}`];if(L.parts.some(p=>p.cut))lines.push('Only the first part of the cavity is drawn.');
-  const y=V.heading(pen,lines,L.full?w-170:w-28),{lo,hi}=L.range,gap=.07*(hi-lo),labels=[lo,...V.ticks(lo,hi,7).filter(v=>v>lo+gap&&v<hi-gap),hi];V.legend(pen,{title:L.q.label+(L.q.unit?' ('+L.q.unit+')':'')+(L.range.fixed?', fixed range':''),range:L.range,scale:shades(L.range),labels},w,h,L.full?14:y+6,!L.full);
-  L.names.forEach((t,i)=>t.forEach((v,j)=>{V.font(pen,12.5,600);pen.fillStyle='#1e2a35';pen.textAlign='center';pen.fillText(v,left+k*L.spots[i].x,k*(L.spots[i].name+19*j));}));corner(pen,items[0],w,h);
+  const y=V.heading(pen,lines,most);V.legend(pen,scale,w,h,L.full?14:y+6,!L.full);
+  L.names.forEach((t,i)=>t.forEach((v,j)=>{V.font(pen,12.5,600);pen.fillStyle='#1e2a35';pen.textAlign='center';pen.fillText(v,left+k*L.spots[i].x,down+k*(L.spots[i].name+19*j));}));corner(pen,items[0],w,h);
  });
 }
 function drawBody(){$('body3d').innerHTML=result?bodySvg(place($('body3d'))):'';drawSolid();}
-if(sheets&&typeof ResizeObserver==='function')new ResizeObserver(drawSolid).observe(stage);
+if(sheets&&typeof ResizeObserver==='function')new ResizeObserver(()=>requestAnimationFrame(drawSolid)).observe(stage);
 /* Axes and grid of a plot with the box m inside W x H. */
 function axes(W,H,m,xs,ys,X,Y,xLabel,yLabel){
  let s='';for(const x of xs)s+=`<path d="M${X(x).toFixed(2)} ${m.t}V${H-m.b}" stroke="#e2e8ef"/><text x="${X(x).toFixed(2)}" y="${H-m.b+23}" text-anchor="middle" font-size="13">${x}</text>`;
