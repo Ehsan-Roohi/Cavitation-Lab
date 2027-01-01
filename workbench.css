@@ -194,6 +194,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{padding:6px 12px;border-bottom:1px solid var(--row);color:var(--ink);line-height:1.45;text-align:left;overflow-wrap:anywhere}
 td{font-variant-numeric:tabular-nums}
 tr:last-child>:is(th,td){border-bottom:0}
+details.panel>.table{padding:0;overflow-x:auto}
+.table :is(th,td){overflow-wrap:normal}
 #numbers table,#numbers tbody{display:block}
 #numbers tbody{columns:2 420px;column-gap:0;column-rule:1px solid var(--line)}
 #numbers tr{display:flex;align-items:baseline;break-inside:avoid;border-bottom:1px solid var(--row)}
@@ -260,6 +262,8 @@ dialog>button{margin:14px}
  #geometryPlot,#pressurePlot,#inputPreview,#history,.plot{padding:4px}
  .metrics{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
  th,td{padding:6px 10px}
+ .table :is(th,td){padding:6px 5px;font-size:12.5px}
+ .table :is(th,td):first-child{padding-left:10px}
 }
 @media print{
  body{background:#fff}

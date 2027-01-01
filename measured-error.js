@@ -36,12 +36,12 @@
     if(!r?.acceptedForDisplay)return null;
     if(!r.solutions.length)return note('Without a cavity the calculated lift is too high. On NACA 4412 at 0° to 12° the measured lift was 67 to 75 % of it (one water tunnel, Reynolds number 8 × 10⁵). Friction drag is not calculated.',FOIL);
     const s=r.solutions[0];
-    if(s.regime==='partial'||s.regime==='pair')return note('A partial cavity is about right up to 4° and much too long from 6° on. For the same length the calculated σ is on average 8 % too low at 2°, 12 % too high at 4°, 27 % at 6° and 37 to 82 % at 8° and 10° (two sections). Lift and drag were not compared.',FOIL);
-    if(s.pocket)return note('A supercavity with a partial cavity on the other side was not compared with measurements.',FOIL);
-    if(s.length<1.1)return note('Not compared with measurements. The cavity ends less than 0.1 chord behind the section. Experiments report oscillating cavities of this length, and the calculated loads depend on the model of the cavity end.',FOIL);
+    if(s.regime==='partial'||s.regime==='pair')return note('A partial cavity is about right up to 4° and much too long from 6° on. For the same length the calculated σ is on average 8 % too low at 2°, 12 % too high at 4°, 27 % at 6° and 37 to 82 % at 8° and 10° (two sections). On NACA 4412 at 10° and 12° the lift with a partial cavity is 37 to 58 % too high, and with a cavity longer than a third of the chord the drag is 1.7 to 2.9 times the measured one.',FOIL);
+    if(s.pocket)return note('Three tests with NACA 4412 at −1° and 0° (σ 0.41 to 0.47) belong to a supercavity with a partial cavity on the other side. There the calculated lift is between 30 % too low and 33 % too high, and the drag is 1.8 to 2.9 times the measured one.',FOIL+'#page');
+    if(s.length<1.1)return note('The cavity ends less than 0.1 chord behind the section. Experiments report oscillating cavities of this length, and the calculated loads depend on the model of the cavity end. On NACA 4412 at 10° and 12° (σ 1.29 to 1.78) the calculated lift is 28 to 69 % too high and the drag 1.9 to 4.4 times the measured one. The real cavity was shorter there: at 10° and σ 1.51 it ended at half the chord.',FOIL+'#page');
     if(s.regime==='both')return note('On NACA 4412 at −8° to 0° and σ up to 0.32 the calculated lift coefficient is 0.02 to 0.06 too low and the drag 13 to 36 % too high.',FOIL);
     if(s.length>=1.23&&r.target.sigma<=.8)return note('On NACA 4412 at 10° and 12° and σ up to 0.8 the calculated lift is between 1 % too low and 9 % too high, and the drag 9 to 17 % too high.',FOIL);
-    return note('On NACA 4412 at 10° and 12°, with a cavity that ends 0.1 to 0.3 chord behind the section, the calculated lift is 12 to 23 % too high and the drag 16 to 62 % too high.',FOIL);
+    return note('On NACA 4412 at 10° and 12°, with a cavity that ends 0.1 to 0.3 chord behind the section (σ 0.9 to 1.5), the calculated lift is 12 to 32 % too high and the drag 16 to 82 % too high.',FOIL);
   }
   /* Disk solved with boundary elements. */
   const disk=()=>note('The calculated drag of the disk is 2 to 3 % above the mean of the tests. The increase of the cavity radius is 1 to 3 % too large, and the distance to the widest place is between 9 % too short and 13 % too long (four tests, σ 0.13 to 0.17).',DRAG);
@@ -66,5 +66,5 @@
     element.hidden=!v;
     element.innerHTML=v?'<strong>Against measurements.</strong> '+escape(v.text)+' <a href="'+escape(typeof document==='undefined'?v.href:new URL(v.href,document.baseURI).href)+'">Comparison</a>':'';
   }
-  return {VERSION:'0.3.0',hydrofoil,disk,analytical,reference,axisymmetric,dragTests,dragAt,bubble,show};
+  return {VERSION:'0.4.0',hydrofoil,disk,analytical,reference,axisymmetric,dragTests,dragAt,bubble,show};
 });

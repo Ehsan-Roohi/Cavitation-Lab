@@ -45,9 +45,10 @@ node validation/test-cavity-panel.cjs cambered
 node validation/test-cavity-panel.cjs logic
 node validation/body-cavity/verify.cjs
 node validation/test-measured-error.cjs
+node validation/test-measured-charts.cjs
 ```
 
-Below each result the pages state how far such results are from measurements. The sphere and spheroid page also shows the measured drag at the same sigma next to the calculated one, where a test exists. All these statements are in `measured-error.js`; the last test calculates their numbers again from the stored data.
+Below each result the pages state how far such results are from measurements. The window "Against measurements" on the hydrofoil page and on the page of disk, cone and cylinder (`measured-charts.js`) draws the tests next to what the page itself gives for the same body: lift, drag, moment and cavity end of NACA 4412 at ten angles, drag and cavity size of a disk, and drag of cones. Its data come from `validation/measured-charts/`; `validation/test-measured-charts.cjs` checks them and calculates some of the results again. The sphere and spheroid page also shows the measured drag at the same sigma next to the calculated one, where a test exists. All these statements are in `measured-error.js`; the last test calculates their numbers again from the stored data.
 
 The six calculation pages share one style sheet, `workbench.css`. `view3d.js` draws the body, the cavity and the calculated surface pressure as a shaded three-dimensional picture with WebGL, without a library. These pictures change no result. The span of a hydrofoil is drawn for the picture only; its calculation is two-dimensional. A browser without WebGL shows flat drawings, and the saved figures hold the flat drawings too.
 

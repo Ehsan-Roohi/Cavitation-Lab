@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id),ids=['geometry','method','inputMode','temperature','speed','pressure','sigma','naca','alpha','chord','radius','bodyRadius','bodyLength','coneAngle','coneEnvelopeModel','cylinderNose','mesh','budget','longDomain'];
 let worker=null,result=null,fluid=null,started=0,timer=null,setupAdjustment='',uiRevision=0,figures={};
 /* Charts are 960 units wide, or less where their place is narrow (figure-fit.js). */
-const FULL=960,SANS="'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif",CHARTS=['inputPreview','geometryPlot','pressurePlot'];
+const FULL=960,SANS="'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif",CHARTS=['inputPreview','geometryPlot','pressurePlot','tests'];
 const room=id=>{const e=$(id),s=getComputedStyle(e);return e.clientWidth-(parseFloat(s.paddingLeft)||0)-(parseFloat(s.paddingRight)||0);},place=id=>FigureFit.width(room(id),FULL,16);
 const viewState={hydrofoil:{geometry:'hydrofoil',method:'bem'},axisymmetric:{geometry:'disk',method:'bem'}};
 const number=x=>Number.isFinite(x)?Number(x.toPrecision(6)).toString():'unavailable',esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -70,7 +70,7 @@ function controls(){
  $('rangeNote').hidden=!$('rangeNote').textContent;
 }
 function stop(){worker?.terminate();worker=null;clearInterval(timer);timer=null;$('solve').disabled=false;$('cancel').disabled=true;for(const id of ids)$(id).disabled=false;controls();}
-function clearOutput(){result=null;fluid=null;figures={};$('output').hidden=true;for(const id of ['geometryPlot','pressurePlot','numbers','raw'])$(id).innerHTML='';for(const id of ['csv','figures'])$(id).disabled=true;$('nextSteps').hidden=true;renderInputPreview();}
+function clearOutput(){result=null;fluid=null;figures={};$('output').hidden=true;for(const id of ['geometryPlot','pressurePlot','numbers','raw'])$(id).innerHTML='';for(const id of ['csv','figures'])$(id).disabled=true;$('nextSteps').hidden=true;renderInputPreview();showTests(null);}
 function invalidate(){uiRevision++;stop();clearOutput();$('elapsed').textContent='';status('Inputs changed. Solve to recompute the selected problem.');}
 function error(message){status(message,'error');$('errorText').textContent=message;if(!$('errorDialog').open)$('errorDialog').showModal();}
 function failRun(message,request){
@@ -107,26 +107,30 @@ function plot(id,...content){figures[id]=content;}
 /* The charts of a result stand side by side where there is room: first which of them there are, then each at the width it gets. */
 function drawFigures(){const two=Boolean(figures.geometryPlot&&figures.pressurePlot);$('output').classList.toggle('one-chart',!two);for(const id of ['geometryPlot','pressurePlot'])$(id).hidden=!figures[id];for(const id in figures)$(id).innerHTML=chart(place(id),...figures[id]);}
 function saved(id){if(!figures[id])return $(id).innerHTML;const box=document.createElement('div');box.innerHTML=chart(FULL,...figures[id]);return box.innerHTML;}
-FigureFit.watch(()=>CHARTS.map(place).join(),()=>{drawFigures();if(!$('inputPreview').hidden)drawInput();});
-/* A chart W units wide with round numbers on the axes. Below the full width the title may take several lines, the legend as many rows as it needs, and the margins follow the numbers. */
-function chart(W,title,series,{equal=false,xlabel='x (mm)',ylabel='r (mm)',shade=false,fills=[]}={}){
+FigureFit.watch(()=>CHARTS.map(place).join(),()=>{drawFigures();if(!$('inputPreview').hidden)drawInput();drawTests();});
+/* A chart W units wide with round numbers on the axes. Below the full width the title may take several lines, the legend as many rows as it needs, and the margins follow the numbers.
+   A series is a line; with mark 'ring', 'dot' or 'band' it is a set of points or the area inside its points. range: ends of the horizontal axis; zero: the vertical axis holds 0; label: text at the right end of a line. */
+const SAMPLE={ring:(v,x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${v.color}" stroke-width="1.8"`,dot:(v,x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r+1}" fill="${v.color}" stroke="#fff" stroke-width="1.6"`,band:v=>`fill="${v.color}" fill-opacity=".25" stroke="${v.color}" stroke-width="1.6" ${v.dotted?'stroke-dasharray="2 3"':''}/>`};
+function chart(W,title,series,{equal=false,xlabel='x (mm)',ylabel='r (mm)',shade=false,fills=[],range=null,zero=false,tall=false}={}){
  const all=series.flatMap(s=>s.points).filter(p=>p.every(Number.isFinite));if(!all.length)return '<p>No finite curve is available.</p>';
- const full=W===FULL,size=full?16:17.5,named=series.filter(v=>v.name),long=t=>FigureFit.measure(String(t),size,SANS),longest=list=>Math.ceil(Math.max(0,...list.map(long)));
+ const full=W===FULL,size=full?16:17.5,named=series.filter(v=>v.name),long=t=>FigureFit.measure(String(t),size,SANS),longest=list=>Math.ceil(Math.max(0,...list.map(long))),tags=series.filter(v=>v.label);
  const head=full?[title]:FigureFit.lines(title,W-40,21,SANS,'600'),down=24*(head.length-1),spot=FigureFit.rows(named.map(v=>32+long(v.name)),20,W-12,24);
  const m={l:60,r:25,t:76+down+24*Math.max(full?1:0,...spot.map(v=>v.row)),b:55};
  let ax=Math.min(...all.map(p=>p[0])),bx=Math.max(...all.map(p=>p[0])),ay=Math.min(...all.map(p=>p[1])),by=Math.max(...all.map(p=>p[1])),w,h,x0,x1,y0,y1,xs,ys;
- if(ax===bx)bx=ax+1;if(ay===by){ay-=.01;by+=.01;}let pad=(by-ay)*.08;ay-=pad;by+=pad;
- const frame=()=>{w=W-m.l-m.r;h=full?equal?265:195:Math.max(170,Math.min(equal?250:270,Math.round(.42*w)));[x0,x1,y0,y1]=[ax,bx,ay,by];
+ if(range)[ax,bx]=range;if(zero){ay=Math.min(0,ay);by=Math.max(0,by);}
+ if(ax===bx)bx=ax+1;if(ay===by){ay-=.01;by+=.01;}let pad=(by-ay)*.08;if(!zero||ay<0)ay-=pad;if(!zero||by>0)by+=pad;
+ const frame=()=>{w=W-m.l-m.r;h=tall?Math.max(210,Math.min(300,Math.round((full?.36:.7)*w))):full?equal?265:195:Math.max(170,Math.min(equal?250:270,Math.round(.42*w)));[x0,x1,y0,y1]=[ax,bx,ay,by];
   if(equal){const yr=Math.max(y1-y0,(x1-x0)*h/w),xm=(x0+x1)/2,ym=(y0+y1)/2;y0=ym-yr/2;y1=ym+yr/2;x0=xm-yr*w/h/2;x1=xm+yr*w/h/2;}
   ys=View3D.ticks(y0,y1,h>220?5:4);if(ys.length<3)ys=View3D.ticks(y0,y1,6);for(let n=8;n>1;n--){xs=View3D.ticks(x0,x1,n);if(xs.length>1&&longest(xs)+14<=(xs[1]-xs[0])/(x1-x0)*w||n===2)break;}};
- for(let i=0;i<4;i++){frame();m.l=44+longest(ys);m.r=Math.max(25,6+Math.ceil(long(xs.at(-1))/2)-(x1-xs.at(-1))/(x1-x0)*w);}frame();
+ for(let i=0;i<4;i++){frame();m.l=44+longest(ys);m.r=Math.max(25,tags.length?12+longest(tags.map(v=>v.label)):0,6+Math.ceil(long(xs.at(-1))/2)-(x1-xs.at(-1))/(x1-x0)*w);}frame();
  const H=m.t+h+m.b,X=x=>m.l+(x-x0)/(x1-x0)*w,Y=y=>m.t+h-(y-y0)/(y1-y0)*h,at=p=>X(p[0]).toFixed(2)+','+Y(p[1]).toFixed(2),real=p=>p.every(Number.isFinite);
  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><rect width="100%" height="100%" fill="#fff"/><g font-family="${SANS}" font-size="${size}" fill="#1e2a35">${head.map((t,i)=>`<text x="20" y="${27+24*i}" font-size="21" font-weight="600">${esc(t)}</text>`).join('')}`;
- named.forEach((v,i)=>{const {x,row}=spot[i],y=53+down+24*row;s+=`<path d="M${x} ${y}h25" stroke="${v.color}" stroke-width="3" ${v.dash?'stroke-dasharray="6 4"':''}/><text x="${x+32}" y="${y+5}">${esc(v.name)}</text>`;});
+ named.forEach((v,i)=>{const {x,row}=spot[i],y=53+down+24*row;s+=(v.mark==='band'?`<rect x="${x}" y="${y-6}" width="25" height="12" `+SAMPLE.band({...v,dotted:false}):v.mark?SAMPLE[v.mark](v,x+12.5,y,5)+'/>':`<path d="M${x} ${y}h25" stroke="${v.color}" stroke-width="3" ${v.dash?'stroke-dasharray="6 4"':''}/>`)+`<text x="${x+32}" y="${y+5}">${esc(v.name)}</text>`;});
  s+=`<path d="${xs.map(x=>`M${X(x).toFixed(2)} ${m.t}v${h}`).join('')}${ys.map(y=>`M${m.l} ${Y(y).toFixed(2)}h${w}`).join('')}" stroke="#e1e7ed"/>`+xs.map(x=>`<text x="${X(x).toFixed(2)}" y="${H-30}" text-anchor="middle">${x}</text>`).join('')+ys.map(y=>`<text x="${m.l-9}" y="${(Y(y)+5).toFixed(2)}" text-anchor="end">${y}</text>`).join('');
  if(shade&&series[0]?.points.length)s+=`<polygon points="${series[0].points.map(at).join(' ')} ${series[0].points.slice().reverse().map(p=>at([p[0],-p[1]])).join(' ')}" fill="#dbe9f8"/>`;
  for(const v of fills)s+=`<polygon points="${v.points.filter(real).map(at).join(' ')}" fill="${v.color}"/>`;
- for(const v of series)s+=`<polyline points="${v.points.filter(real).map(at).join(' ')}" fill="none" stroke="${v.color}" stroke-width="2.4" stroke-linejoin="round" ${v.dash?'stroke-dasharray="6 4"':''}/>`;
+ for(const v of series)s+=v.mark==='band'?`<polygon points="${v.points.map(at).join(' ')}" `+SAMPLE.band(v):v.mark?v.points.map((p,i)=>SAMPLE[v.mark](v,X(p[0]).toFixed(2),Y(p[1]).toFixed(2),full?5:6)+`><title>${esc(v.titles[i])}</title></circle>`).join(''):`<polyline points="${v.points.filter(real).map(at).join(' ')}" fill="none" stroke="${v.color}" stroke-width="${v.width||2.4}" stroke-linejoin="round" ${v.dash?'stroke-dasharray="6 4"':''}/>`;
+ if(tags.length){const t=tags.map(v=>({y:Y(v.points.at(-1)[1]),text:v.label})).sort((a,b)=>a.y-b.y);for(let k=0;k<30;k++)for(let i=1;i<t.length;i++){const d=size+1-t[i].y+t[i-1].y;if(d>0){t[i].y+=d/2;t[i-1].y-=d/2;}}s+=t.map(v=>`<text x="${m.l+w+7}" y="${(v.y+5).toFixed(2)}">${esc(v.text)}</text>`).join('');}
  return s+`<rect x="${m.l}" y="${m.t}" width="${w}" height="${h}" fill="none" stroke="#8795a3"/><text x="${m.l+w/2}" y="${H-6}" text-anchor="middle">${esc(xlabel)}</text><text transform="translate(19 ${m.t+h/2})rotate(-90)" text-anchor="middle">${esc(ylabel)}</text></g></svg>`;
 }
 /* ---- The 3-D picture. It shows the curves of the input or of the result: a section drawn over a span, a meridian turned around the axis. Nothing is calculated for it. ---- */
@@ -243,6 +247,17 @@ function againstMeasurements(r,request){
  if(request.geometry==='hydrofoil')return panelResult(r)?MeasuredError.hydrofoil(r):null;
  return !r.ok?null:request.method==='analytical'?MeasuredError.analytical(r):request.method==='reference'?MeasuredError.reference():MeasuredError.disk();
 }
+/* ---- The window "Against measurements": tests next to what this page gives for the same body (measured-charts.js). What the user chose there stays until the section, the angle or the body changes. ---- */
+let testCase=null,testInputs='',testView=null;
+function choices(id,list){const e=$(id),old=e.value;if([...e.options].map(o=>o.value).join()!==list.map(v=>v.id).join())e.replaceChildren(...list.map(v=>new Option(v.name,v.id)));if(!list.some(v=>String(v.id)===old))return false;e.value=old;return true;}
+function drawTests(){
+ $('testsFigure').hidden=$('testValues').hidden=false;const kind=MeasuredCharts.subject({geometry:$('geometry').value,cavitator:{cylinderNose:$('cylinderNose').value}}),naca=$('naca').value.trim(),alpha=parseFloat($('alpha').value),inputs=[kind,naca,alpha].join();
+ choices('testQuantity',MeasuredCharts.quantities(kind));const quantity=$('testQuantity').value;$('testAngleRow').hidden=kind!=='foil';
+ if(kind==='foil'){const kept=choices('testAngle',MeasuredCharts.angles(quantity).map(a=>({id:a,name:String(a).replace('-','−')+'°'})));if(!kept||inputs!==testInputs)$('testAngle').value=MeasuredCharts.nearest(quantity,naca,alpha);}
+ testInputs=inputs;testView=MeasuredCharts.view(kind,quantity,+$('testAngle').value,testCase,$('coneEnvelopeModel').value);
+ $('tests').innerHTML=chart(place('tests'),testView.title,testView.series,testView.options);$('testNote').textContent=testView.note;$('testTable').innerHTML=MeasuredCharts.table(testView);$('testFoot').textContent=testView.foot;$('testFoot').hidden=!testView.foot;
+}
+function showTests(at){testCase=at;drawTests();}
 function show(r,f,request){
  result={request,result:r,fluid:f};fluid=f;$('output').hidden=false;$('raw').textContent=panelResult(r)?CavityPanelView.diagnostics(r):JSON.stringify(r,null,2);$('csv').disabled=!(panelResult(r)&&r.acceptedForDisplay||r.final?.nodes?.length||r.profile?.main?.length||r.status==='fully-wetted'&&r.points?.length||r.cavity?.height?.length||r.diagnosticCandidate?.height?.length);$('figures').disabled=false;
  const hydro=request.geometry==='hydrofoil',ref=request.method==='reference',analytical=request.method==='analytical',accepted=hydro?r.acceptedForDisplay:r.ok&&(!r.body||r.body.dryContained);
@@ -295,7 +310,7 @@ function show(r,f,request){
   plot('pressurePlot','Free-surface pressure · solved trace', [{name:'Reconstructed Cp',color:'#075eb7',points:trace},{name:'Target −σ',color:'#333',dash:true,points:[[0,-f.sigma],[L,-f.sigma]]}],{ylabel:'Signed Cp'});
   $('caption').textContent='Full solved Riabouchinsky image geometry. The downstream disk is mathematical, not a physical cylinder base. The cylinder is permitted only when dry-contained; no wetted-cylinder or nonzero-incidence flow is inferred. Passing sampled equations does not establish experimental accuracy.';
  }else $('caption').textContent='No completed admitted curve. The target, search bounds and complete diagnostic records remain in Save JSON.';
- drawFigures();
+ drawFigures();showTests(MeasuredCharts.solved(request,r));
  $('inputPreview').hidden=Boolean($('geometryPlot').innerHTML);if(!$('inputPreview').hidden)drawInput();picture(r,request);
  $('figures').disabled=!$('geometryPlot').querySelector('svg')&&!$('pressurePlot').querySelector('svg');
  if(r.source?.url&&/^https:\/\//.test(r.source.url)){$('modelSource').hidden=false;$('modelSource').innerHTML='Source: <a href="'+esc(r.source.url)+'" target="_blank" rel="noopener">'+esc(r.source.author||r.source.title)+' ('+esc(r.source.year||'source')+')</a>'+(analytical?' · drag Eq. '+esc(r.drag?.equation||'not evaluated')+'; main envelope Eq. 51':ref?' · disk reference Eqs. 31–34':'');}
@@ -343,6 +358,9 @@ $('loadExample').onclick=()=>{
 };
 $('chooseAnalytical').onclick=()=>{if(worker)return;$('method').value='analytical';setupAdjustment='Analytical estimate selected explicitly. Geometry, speed, pressure, temperature and σ inputs are unchanged.';invalidate();};
 $('chooseExample').onclick=()=>{$('exampleSection').open=true;$('example').focus();};
+$('testQuantity').onchange=$('testAngle').onchange=drawTests;
+$('testSvg').onclick=()=>download('against-measurements-'+testView.id+'.svg',chart(FULL,testView.title,testView.series,testView.options),'image/svg+xml');
+$('testCsv').onclick=()=>download('against-measurements-'+testView.id+'.csv',MeasuredCharts.csv(testView),'text/csv');
 $('dismiss').onclick=()=>$('errorDialog').close();
 function download(name,data,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 function exportMetadata(){
@@ -354,5 +372,5 @@ $('open').onclick=()=>$('file').click();$('file').onchange=async()=>{try{const f
 $('csv').onclick=()=>{if(!result)return;const r=result.result,lines=['# '+r.status,'# metadata '+JSON.stringify(exportMetadata()),'x,y,kind'];if(r.final?.nodes)for(const p of r.final.nodes)lines.push([p[0]*result.request.disk.radius,p[1]*result.request.disk.radius,'BEM-diagnostic-m'].join(','));if(r.profile?.main)for(const p of [...(r.profile.front||[]),...r.profile.main])lines.push([p.x,p.r,result.request.method==='analytical'?'source-main-envelope-estimate-m':'semiempirical-envelope-m'].join(','));if(panelResult(r))lines.push(...CavityPanelView.csv(r,result.request.foil.chord));else if(r.status==='fully-wetted')for(const p of r.points)lines.push([p[0]*result.request.foil.chord,p[1]*result.request.foil.chord,'fully-wetted-section-m'].join(','));const c=r.cavity||r.diagnosticCandidate;if(c?.height)for(const p of c.height)lines.push([p.x*result.request.foil.chord,p.y*result.request.foil.chord,r.acceptedForDisplay?'cavity-m':'rejected-trial-m'].join(','));download('cavity-shape.csv',lines.join('\n'),'text/csv');};
 $('figures').onclick=()=>{if(!result)return;download('cavity-figures.html','<!doctype html><meta charset="utf-8"><title>Cavity result</title><style>body{font:15px/1.5 "Segoe UI",system-ui,Arial,sans-serif;color:#1e2a35;max-width:1000px;margin:24px auto;padding:0 16px}h1{font-size:22px}h2{font-size:17px}svg{width:100%}pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f6f8;padding:12px}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;border-bottom:1px solid #d5dce3;padding:6px}th{font-weight:400;color:#45535f}</style><h1>'+esc(result.result.status)+'</h1>'+['measuredError','geometryPlot','pressurePlot','numbers','modelSource','modelWarnings'].map(saved).join('')+'<p>'+esc($('caption').textContent)+'</p><pre>'+esc(JSON.stringify(exportMetadata(),null,2))+'</pre>','text/html');};
 if(document.body.dataset.geometry)$('geometry').value=document.body.dataset.geometry;
-controls();renderInputPreview();
+controls();renderInputPreview();showTests(null);
 })();
