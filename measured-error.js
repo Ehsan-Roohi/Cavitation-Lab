@@ -44,7 +44,7 @@
     return note('On NACA 4412 at 10° and 12°, with a cavity that ends 0.1 to 0.3 chord behind the section (σ 0.9 to 1.5), the calculated lift is 12 to 32 % too high and the drag 16 to 82 % too high.',FOIL);
   }
   /* Disk solved with boundary elements. */
-  const disk=()=>note('The calculated drag of the disk is 2 to 3 % above the mean of the tests. The increase of the cavity radius is 1 to 3 % too large, and the distance to the widest place is between 9 % too short and 13 % too long (four tests, σ 0.13 to 0.17).',DRAG);
+  const disk=()=>note('The calculated drag of the disk is 2 to 3 % above the mean of the tests. The increase of the cavity radius is 1 to 3 % too large, and the distance to the widest place is between 9 % too short and 13 % too long (four tests, σ 0.13 to 0.17). In five tests with air cavities at σ 0.24 to 0.51 the calculated largest diameter is 8 to 15 % too small, and the calculated length is between 12 % too short and 5 % too long (37 % too long for the shortest cavity).',DRAG);
   /* Published formulas: r.drag.model names the drag formula. */
   function analytical(r){
     const text={'semenenko-36':'The drag from this formula is between 8 % too low and 9 % too high for cones with a full angle of 30° to 180° and σ up to 0.2.','reichardt-29-30':'The drag from this formula is 1 to 7 % too high for cones with a full angle of 127° and 180° and σ up to 0.2.','reichardt-29':'The drag from this formula is 1 % above the mean of the tests with a disk.'}[r?.drag?.model];
@@ -66,5 +66,5 @@
     element.hidden=!v;
     element.innerHTML=v?'<strong>Against measurements.</strong> '+escape(v.text)+' <a href="'+escape(typeof document==='undefined'?v.href:new URL(v.href,document.baseURI).href)+'">Comparison</a>':'';
   }
-  return {VERSION:'0.4.0',hydrofoil,disk,analytical,reference,axisymmetric,dragTests,dragAt,bubble,show};
+  return {VERSION:'0.5.0',hydrofoil,disk,analytical,reference,axisymmetric,dragTests,dragAt,bubble,show};
 });

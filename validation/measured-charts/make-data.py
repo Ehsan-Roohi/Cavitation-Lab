@@ -1,5 +1,6 @@
 """Writes the line DATA of measured-charts.js from the stored tests and the stored results of the page's own solvers.
 No number is typed here except the sizes measured by Waid (1957), which are in validation/c1-waid-experiment.html, and the two published cone formulas.
+The five air cavities of 2024 come from validation/disk-ventilated-2024: tests from measured.json, results of the disk page at the same sigma and in between from calculated.json and page-disk.json.
    python make-data.py          validation/test-measured-charts.cjs checks the result"""
 import json, math, os, re
 here = os.path.dirname(os.path.abspath(__file__))
@@ -23,6 +24,11 @@ disk = {'page': read('page-disk.json')['rows'], 'formula': .82,
         'drag': [{'sigma': [0, .4], 'open': False, 'values': list(map(list, drag['disk']['sigma_up_to_0.4'].items()))},
                  {'sigma': [.4, .72], 'open': True, 'values': list(map(list, drag['disk']['sigma_above_0.4'].items()))}],
         'size': [[.1312, .885, 5.12], [.1417, .840, 5.78], [.1536, .801, 4.29], [.1718, .752, 4.02]]}
+
+# Air cavities of 2024: [sigma, L/d, Dmax/d], tests and page. A list of its own: the mean of the drag above is taken over the rows of page-disk.json.
+measured, own = read('..', 'disk-ventilated-2024', 'measured.json')['rows'], read('..', 'disk-ventilated-2024', 'calculated.json')['page']
+rows = {r[0]: r for r in disk['page'] + own['rows'] + own['more rows, for the lines of the figures'] if .2 <= r[0] <= .55}
+disk['air'] = {'tests': sorted([r[1], r[2], r[3]] for r in measured), 'page': [[s, round(2 * rows[s][3], 4), round(1 + 2 * rows[s][2], 4)] for s in sorted(rows)]}
 
 # Cones: C_D = a + b sigma, measured and by the two drag formulas of the page (Semenenko Eq. 36; Reichardt Eqs. 29-30, full angle 120 degrees or more).
 cone = []

@@ -50,6 +50,10 @@ const mean=o=>{const v=Object.values(o);return v.reduce((x,y)=>x+y,0)/v.length;}
 says([note('note, disk',E.disk()),drag],d0+' to '+d1+' %',show(dd));says([index],'+'+d0+' to +'+d1+' %',show(dd));
 const csv=fs.readFileSync(at('reference/c1-waid1957/waid-current-comparison.csv'),'utf8').trim().split(/\r?\n/).map(l=>l.split(',')),col=k=>csv.slice(1).filter(l=>l[csv[0].indexOf('Nc')]==='128').map(l=>+l[csv[0].indexOf(k)]),la=range(col('a0_signed_difference_percent')).map(r),lb=range(col('b0_signed_difference_percent')).map(r);
 says([note('note, disk',E.disk())],lb[0]+' to '+lb[1]+' % too large',show(col('b0_signed_difference_percent')));says([note('note, disk',E.disk())],-la[0]+' % too short and '+la[1]+' % too long',show(col('a0_signed_difference_percent')));
+/* Its length and largest diameter from the five air cavities of 2024 */
+{const T=read('disk-ventilated-2024/measured.json').rows,own=new Map(read('disk-ventilated-2024/calculated.json').page.rows.map(v=>[v[0],v])),L=T.map(t=>pct(2*own.get(t[1])[3],t[2])),W=range(T.map(t=>pct(1+2*own.get(t[1])[2],t[3]))).map(r),k=T.reduce((a,t,i)=>t[2]<T[a][2]?i:a,0),rest=range(L.filter((v,i)=>i!==k)).map(r),s=range(T.map(t=>t[1])).map(v=>v.toFixed(2));
+ says([note('note, disk',E.disk())],'In five tests with air cavities at σ '+s.join(' to ')+' the calculated largest diameter is '+-W[1]+' to '+-W[0]+' % too small, and the calculated length is between '+-rest[0]+' % too short and '+rest[1]+' % too long ('+r(L[k])+' % too long for the shortest cavity).','length '+show(L));
+ check(['c1-waid-experiment.html','disk-ventilated-2024.html'].every(p=>fs.readFileSync(at('drag-measurements.html'),'utf8').includes('href="'+p+'"')),'the page behind the line leads to both comparisons of the size');}
 
 /* Published formulas of the cone page */
 const formula=(angle,sigma,dragModel)=>{const q=angle===180&&dragModel==='reichardt-29',v=A.solve({mode:'sigma',sigma,radius:.01,...(q?{shape:'disk'}:{shape:'cone',coneAngleDeg:angle,dragModel,envelopeModel:'garabedian-logvinovich'})});if(!v.ok)throw Error(angle+' '+dragModel+': '+v.errors);return v.drag.CD;};
