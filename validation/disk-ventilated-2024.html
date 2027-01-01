@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Air cavity behind a disk: calculated against a test of 2024</title><style>
+body{font:17px/1.55 Georgia,'Times New Roman',serif;color:#172536;background:#fff;margin:0}main{max-width:1100px;margin:auto;padding:26px 22px}nav{display:flex;gap:20px;flex-wrap:wrap}h1{font-size:30px;line-height:1.2}h2{font-size:23px;margin-top:32px}a{color:#075eb7}li{margin:7px 0}.notice{background:#fff8e9;border:2px solid #9a641a;border-radius:8px;padding:14px 16px}.table{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid #cbd5df;padding:8px;text-align:left;vertical-align:top}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}figure{margin:22px 0;border:1px solid #cbd5df;border-radius:8px;overflow:hidden}img{display:block;width:100%;height:auto;margin:auto}.two img{box-sizing:border-box;padding:10px 12px 0}figcaption{padding:10px 16px;font-size:15px}code{font-size:14px}code,li a{overflow-wrap:anywhere}@media(max-width:800px){.two{display:block}}@media(max-width:650px){main{padding:18px 12px}h1{font-size:26px}}
+</style></head><body><main>
+<nav><a href="../axisymmetric-cavity.html">Disk, cone and cylinder solver</a><a href="c1-waid-experiment.html">Disk: tests of Waid (1957)</a><a href="drag-measurements.html#disk">Drag of a disk</a><a href="index.html">All numerical evidence</a></nav>
+<h1>Air cavity behind a disk: calculated against a test of 2024</h1>
+<p>This page compares the <a href="../axisymmetric-cavity.html">disk solver</a> of this site with five cavities that <a href="https://doi.org/10.1016/j.oceaneng.2024.118446">Kamali, Erfanian and Pasandidehfard (2024)</a> measured in a water tunnel. The cavities were filled with air. The solver gets the measured cavitation number σ and nothing else from the test. No parameter was adjusted.</p>
+<p class="notice"><strong>Result.</strong> For four of the five cavities the calculated length is between 12&nbsp;% too short and 5&nbsp;% too long. For the shortest cavity it is 37&nbsp;% too long. The calculated largest diameter is 8 to 15&nbsp;% too small in all five tests. In four <a href="c1-waid-experiment.html">tests of Waid (1957)</a>, at smaller σ, it was 0.5 to 2&nbsp;% too large. The reason for this difference is not known.</p>
+<div class="two">
+<figure><a href="disk-ventilated-2024/length.png" data-text="32"><img src="disk-ventilated-2024/length.png" alt="Length of the cavity over the diameter of the disk against cavitation number: five measured cavities, the line of the disk page and the line with tunnel walls"></a><figcaption>Length of the cavity over the diameter d of the disk. The bars show ±7&nbsp;%, the largest uncertainty given in the paper. <a href="disk-ventilated-2024/length.pdf">PDF</a>.</figcaption></figure>
+<figure><a href="disk-ventilated-2024/diameter.png" data-text="32"><img src="disk-ventilated-2024/diameter.png" alt="Largest diameter of the cavity over the diameter of the disk against cavitation number: five cavities of 2024, four of Waid, the line of the disk page and the line with tunnel walls"></a><figcaption>Largest diameter of the cavity over d, with the tests of Waid. The dashed line is for the tunnel of 2024 only. <a href="disk-ventilated-2024/diameter.pdf">PDF</a>.</figcaption></figure>
+</div>
+<h2 id="length">Length</h2>
+<div class="table"><table><thead><tr><th>σ</th><th>Measured L/d</th><th>Calculated L/d</th><th>Against measured</th><th>Calculated L/d, with tunnel walls</th><th>Against measured</th></tr></thead><tbody><tr><td>0.240</td><td>5.93</td><td>5.61</td><td>−5&nbsp;%</td><td>7.35</td><td>+24&nbsp;%</td></tr><tr><td>0.310</td><td>4.67</td><td>4.12</td><td>−12&nbsp;%</td><td>4.64</td><td>−1&nbsp;%</td></tr><tr><td>0.385</td><td>3.54</td><td>3.17</td><td>−11&nbsp;%</td><td>3.39</td><td>−4&nbsp;%</td></tr><tr><td>0.470</td><td>2.36</td><td>2.49</td><td>+5&nbsp;%</td><td>2.59</td><td>+10&nbsp;%</td></tr><tr><td>0.507</td><td>1.66</td><td>2.27</td><td>+37&nbsp;%</td><td>2.35</td><td>+42&nbsp;%</td></tr></tbody></table></div>
+<p>For the longest cavity the paper gives 5.9 diameters along the lower side and 6.3 along the upper side. The table holds the first value. Against the second one the calculated length is 11&nbsp;% too short.</p>
+<h2 id="diameter">Largest diameter</h2>
+<div class="table"><table><thead><tr><th>σ</th><th>Measured D<sub>max</sub>/d</th><th>Calculated D<sub>max</sub>/d</th><th>Against measured</th><th>Calculated D<sub>max</sub>/d, with tunnel walls</th><th>Against measured</th></tr></thead><tbody><tr><td>0.240</td><td>2.41</td><td>2.20</td><td>−9&nbsp;%</td><td>2.38</td><td>−1&nbsp;%</td></tr><tr><td>0.310</td><td>2.33</td><td>1.99</td><td>−15&nbsp;%</td><td>2.06</td><td>−12&nbsp;%</td></tr><tr><td>0.385</td><td>2.10</td><td>1.84</td><td>−12&nbsp;%</td><td>1.88</td><td>−11&nbsp;%</td></tr><tr><td>0.470</td><td>2.00</td><td>1.72</td><td>−14&nbsp;%</td><td>1.74</td><td>−13&nbsp;%</td></tr><tr><td>0.507</td><td>1.81</td><td>1.68</td><td>−8&nbsp;%</td><td>1.69</td><td>−7&nbsp;%</td></tr></tbody></table></div>
+<p>The page on Waid's tests gives the increase of the radius instead of the diameter. In that measure the differences are +1 to +3&nbsp;% for Waid and −15 to −28&nbsp;% for the tests of 2024.</p>
+<p>The two experiments cover different ranges of σ and were made in different tunnels. The walls, the rod that holds the disk, the real end of the cavity and an error of the solver that grows with σ can all play a part. These data do not separate them.</p>
+<h2 id="test">The test</h2>
+<ul>
+<li>A disk of 15 mm stands square to the flow at the front end of a rod. The rod is thinner than the disk at first. About three disk diameters behind the disk it is 15 mm thick too.</li>
+<li>Water of 28 °C flows at 6.9 m/s and 90 kPa. The Froude number is 18. The test section is 100 mm wide and 200 mm high.</li>
+<li>Air is blown in behind the disk at five rates. The pressure in the cavity is measured and gives σ. With more air σ falls from 0.51 to 0.24.</li>
+<li>Length and diameter come from photographs. The paper gives an uncertainty for the length only, at most about 7&nbsp;%.</li>
+</ul>
+<h2 id="model">What is different in the calculation</h2>
+<ul>
+<li><strong>End of the cavity.</strong> In the solver the cavity ends on an image disk of the same size, and the length is the distance between the two disks. In the test it ends on the rod. The three longest cavities end where the rod is about as thick as the disk. The two shortest ones end on its thinner part, which has no counterpart in the solver.</li>
+<li><strong>Air.</strong> The solver knows only the pressure in the cavity. It does not say how much air is needed or how the air leaves.</li>
+<li><strong>Left out.</strong> Gravity, the rod and the walls of the tunnel.</li>
+</ul>
+<h2 id="walls">What the walls of the tunnel do</h2>
+<p>The cavities are up to 36 mm wide in a tunnel 100 mm wide. To see the effect of the walls, a separate program calculates the same flow inside a round tunnel with the same cross-section, 160 mm in diameter. The real tunnel is rectangular, so this is an estimate.</p>
+<ul>
+<li>In the calculation the walls make the shortest cavity 4&nbsp;% longer and 1&nbsp;% wider, and the longest one 31&nbsp;% longer and 8&nbsp;% wider.</li>
+<li>With walls the length of the three cavities in the middle is within 10&nbsp;% of the measured one. The shortest is then 42&nbsp;% too long and the longest 24&nbsp;%. The small difference of the longest cavity without walls is therefore partly chance.</li>
+<li>With walls the largest diameter is still 7 to 13&nbsp;% too small, except for the longest cavity (−1&nbsp;%).</li>
+<li>Between these walls σ cannot fall below about 0.197, where the cavity becomes endless. Close to this limit the length depends strongly on σ. For the longest cavity a change of σ by 5&nbsp;% changes it by 10 to 13&nbsp;%.</li>
+</ul>
+<h2 id="not-compared">Not compared</h2>
+<p>The paper also tests disks inclined by 12.5° and 25°. The solver has no inclined disk.</p>
+<h2 id="data">Data and sources</h2>
+<p><a href="disk-ventilated-2024/measured.json">Measured values</a> · <a href="disk-ventilated-2024/calculated.json">Calculated values and checks</a> · <a href="disk-ventilated-2024/disk-tunnel.cjs">Program with tunnel walls</a> · <a href="test-disk-2024.cjs">Test</a>: <code>node validation/test-disk-2024.cjs</code> calculates the percentages of this page again from the stored values, and some of the cavities.</p>
+<p>The measured values were read from Figures 16 and 18 of the paper, to about 0.005 in σ, 0.05 in L/d and 0.02 in D<sub>max</sub>/d. The calculated ones are those of the first mesh of the disk page. A mesh four times as fine changes them by less than 0.02&nbsp;%. Without walls the separate program gives the same cavities within 0.2&nbsp;%.</p>
+<ul>
+<li>H. A. Kamali, M.-R. Erfanian, M. Pasandidehfard, <i>Experimental and numerical analysis of cavitator angle effects on artificial cavitation characteristics under low ventilation coefficients, with prediction using optimized random forest and extreme gradient boosting models</i>, Ocean Engineering 309 (2024) 118446, <a href="https://doi.org/10.1016/j.oceaneng.2024.118446">doi.org/10.1016/j.oceaneng.2024.118446</a>.</li>
+<li>R. L. Waid, <i>Cavity Shapes for Circular Disks at Angles of Attack</i>, Report E-73.4, California Institute of Technology, 1957. The reading of its four points is described on <a href="c1-waid-experiment.html">the page on these tests</a>.</li>
+</ul>
+</main><script src="enlarge.js?v=0.1.0"></script></body></html>

@@ -1,0 +1,39 @@
+'use strict';
+/* The comparison with the air cavities of Kamali et al. (2024), disk-ventilated-2024.html: every number of the page against the stored values, and some cavities calculated again.
+   node validation/test-disk-2024.cjs          about half a minute; with "data" as argument without the calculations, a second */
+const fs=require('fs'),path=require('path'),at=(...p)=>path.join(__dirname,...p),read=p=>JSON.parse(fs.readFileSync(at(p),'utf8')),F='disk-ventilated-2024/';let bad=0,n=0;
+const check=(ok,text)=>{n++;if(!ok)bad++;console.log((ok?'pass ':'FAIL ')+text);},near=(a,b,e)=>Math.abs(a-b)<=e,pc=(c,m)=>100*(c/m-1),pct=(c,m)=>{const p=Math.round(pc(c,m));return (p<0?'−':p>0?'+':'')+Math.abs(p)+' %';},span=a=>[Math.min(...a),Math.max(...a)],r=v=>String(Math.abs(Math.round(v)));
+const text=name=>fs.readFileSync(at(name),'utf8').replace(/&nbsp;/g,' ').replace(/<sub>|<\/sub>/g,''),plain=t=>t.replace(/<[^>]+>/g,''),has=(t,s)=>{const ok=plain(t).includes(s);if(!ok)console.log('     not found: '+s);return ok;};
+const M=read(F+'measured.json'),C=read(F+'calculated.json'),H=C.tunnel.H,own=C['checks of disk-tunnel.cjs'],size=rows=>new Map(rows.map(q=>[q[0],[2*q[3],1+2*q[2]]])),page=size(C.page.rows),fine=size(C.page['rows with 128 bands']),tunnel=new Map(C.tunnel.rows.map(q=>[q[0],[q[1],q[2]]])),free=new Map(own['without walls'].rows.map(q=>[q[0],[q[1],q[2]]]));
+const tests=M.rows.map(q=>[q[1],q[2],q[3]]).sort((a,b)=>a[0]-b[0]),html=text('disk-ventilated-2024.html'),part=id=>{const i=html.indexOf('<h2 id="'+id+'"');return html.slice(i,html.indexOf('<h2',i+5));};
+
+/* The two tables */
+for(const [id,k] of [['length',0],['diameter',1]]){
+  const rows=[...part(id).matchAll(/<tr>(<td>.*?)<\/tr>/g)].map(m=>[...m[1].matchAll(/<td>(.*?)<\/td>/g)].map(c=>c[1])),want=tests.map(t=>[t[0].toFixed(3),t[1+k].toFixed(2),page.get(t[0])[k].toFixed(2),pct(page.get(t[0])[k],t[1+k]),tunnel.get(t[0])[k].toFixed(2),pct(tunnel.get(t[0])[k],t[1+k])]);
+  check(JSON.stringify(rows)===JSON.stringify(want),'table "'+id+'": '+rows.length+' rows as in the stored values');
+}
+/* The sentences */
+{const L=new Map(tests.map(t=>[t[0],pc(page.get(t[0])[0],t[1])])),D=tests.map(t=>pc(page.get(t[0])[1],t[2])),LT=new Map(tests.map(t=>[t[0],pc(tunnel.get(t[0])[0],t[1])])),DT=new Map(tests.map(t=>[t[0],pc(tunnel.get(t[0])[1],t[2])])),short=.507,long=.24,four=span([...L].filter(q=>q[0]!==short).map(q=>q[1])),wide=span(D);
+ const disk=new Map(read('measured-charts/page-disk.json').rows.map(q=>[q[0],q])),waid=span(require('../measured-charts.js').DATA.disk.size.map(([s,b])=>pc(1+2*disk.get(s)[2],1+2*b)));
+ check(has(html,`between ${r(four[0])} % too short and ${r(four[1])} % too long. For the shortest cavity it is ${r(L.get(short))} % too long. The calculated largest diameter is ${r(wide[1])} to ${r(wide[0])} % too small in all five tests`),'result: length '+[...L.values()].map(v=>v.toFixed(1)).join(', ')+' %, largest diameter '+D.map(v=>v.toFixed(1)).join(', ')+' %');
+ check(has(html,'it was 0.5 to 2 % too large')&&near(waid[0],.5,.05)&&waid[1]<2&&waid[1]>1.5,'tests of Waid in the same measure: '+waid.map(v=>v.toFixed(2)).join(' to ')+' %');
+ const radius=span(tests.map(t=>pc(page.get(t[0])[1]-1,t[2]-1))),old=span(require('../measured-charts.js').DATA.disk.size.map(([s,b])=>pc(disk.get(s)[2],b)));check(has(html,`In that measure the differences are +${r(old[0])} to +${r(old[1])} % for Waid and −${r(radius[1])} to −${r(radius[0])} % for the tests of 2024`),'increase of the radius: Waid '+old.map(v=>v.toFixed(1)).join(' to ')+' %, 2024 '+radius.map(v=>v.toFixed(1)).join(' to ')+' %');
+ const wall=(s,k)=>r(pc(tunnel.get(s)[k],page.get(s)[k]));check(has(html,`the shortest cavity ${wall(short,0)} % longer and ${wall(short,1)} % wider, and the longest one ${wall(long,0)} % longer and ${wall(long,1)} % wider`),'effect of the walls');
+ const rest=span([...DT].filter(q=>q[0]!==long).map(q=>q[1]));check([.31,.385,.47].every(s=>Math.abs(LT.get(s))<10)&&has(html,`The shortest is then ${r(LT.get(short))} % too long and the longest ${r(LT.get(long))} %`)&&has(html,`still ${r(rest[1])} to ${r(rest[0])} % too small, except for the longest cavity (${pct(tunnel.get(long)[1],tests[0][2])})`),'with walls: length '+[...LT.values()].map(v=>v.toFixed(1)).join(', ')+' %, largest diameter '+[...DT.values()].map(v=>v.toFixed(1)).join(', ')+' %');
+ const turn=[.252,.228].map(s=>r(pc(tunnel.get(s)[0],tunnel.get(long)[0])));check(near(.24*1.05,.252,1e-9)&&near(.24*.95,.228,1e-9)&&has(html,`a change of σ by 5 % changes it by ${turn[0]} to ${turn[1]} %`),'5 % in sigma at the longest cavity: '+turn.join(' and ')+' % in length');
+ const lowest=Math.min(...own['long cavities'].rows.map(q=>q[0]));check(near(lowest,.197,5e-4)&&has(html,'below about 0.197'),'lowest sigma between the walls '+lowest);
+ check(near(H,Math.sqrt(M.test['test section, width x height x length (mm)'].slice(0,2).reduce((a,b)=>a*b)/Math.PI)/(M.test['disk diameter (mm)']/2),5e-4)&&near(2*H*7.5,160,.5)&&has(html,'160 mm in diameter'),'round tunnel with the cross-section of the real one, H = '+H);
+ check(near(M.test['water speed (m/s)']/Math.sqrt(9.81*M.test['disk diameter (mm)']/1000),M.test['Froude number'],.02)&&near(M.test['disk diameter (mm)']*Math.max(...tests.map(t=>t[2])),36,.5)&&has(html,'up to 36 mm wide'),'Froude number and widest cavity');
+ check(has(html,`the calculated length is ${r(pc(page.get(long)[0],6.3))} % too short`)&&/6\.3 and 5\.9/.test(M.note),'longest cavity, upper side');
+ const mesh=Math.max(...[...page].flatMap(([s,v])=>v.map((x,k)=>Math.abs(pc(fine.get(s)[k],x))))),other=Math.max(...[...page].flatMap(([s,v])=>v.map((x,k)=>Math.abs(pc(free.get(s)[k],x)))));check(mesh<.02&&other<.2&&has(html,'less than 0.02 %')&&has(html,'within 0.2 %'),'128 bands change at most '+mesh.toFixed(3)+' %, the separate program without walls differs by at most '+other.toFixed(2)+' %');
+ const m=own['three meshes'].rows,off=Math.max(...m.map(q=>Math.abs(pc(q[3],m.find(p=>p[0]===2&&p[2]===q[2])[3]))));check(off<.25,'three meshes of the separate program: length within '+off.toFixed(2)+' %');
+ const line=`ength −${r(four[0])} to +${r(four[1])} %, +${r(L.get(short))} % for the shortest`,width=`argest diameter −${r(wide[1])} to −${r(wide[0])} %`;for(const p of ['index.html','experimental-review.html'])check(has(text(p),line)&&has(text(p),width),'the same numbers in '+p);}
+
+/* Some cavities calculated again */
+(async()=>{if(process.argv[2]==='data')return;
+ const S=require('../axisymmetric-forward.js'),T=require('./'+F+'disk-tunnel.cjs');
+ for(const s of [.31,.507]){const q=await S.solve({mode:'sigma',sigma:s,Nc:32,maxSeconds:600}),[L,D]=page.get(s);check(q.ok&&q.status==='FORWARD_RESEARCH_FIELD_PASSED'&&near(q.dimensions.imageSeparationOverRn/2,L,2e-4)&&near(q.dimensions.RmaxOverRn,D,2e-4),'solver of the page at sigma '+s+': L/d '+(q.dimensions.imageSeparationOverRn/2).toFixed(4)+', Dmax/d '+q.dimensions.RmaxOverRn.toFixed(4));}
+ for(const [s,h] of [[.24,H],[.507,H],[.31,0]]){const p=T.at(s,h),[L,D]=(h?tunnel:free).get(s);check(near(p.Ld,L,2e-4)&&near(p.Dd,D,2e-4)&&Math.abs(p.wallEnd)<1e-6,(h?'between walls':'without walls')+' at sigma '+s+': L/d '+p.Ld.toFixed(4)+', Dmax/d '+p.Dd.toFixed(4)+(h?', far ahead of the disk the speed at the wall is that of the stream':''));}
+ /* Momentum balance of an endless cavity: the water beside it flows with sqrt(1 + sigma) through the rest of the cross-section, and the drag of the disk is the only force. */
+ const end=T.grow(H,20,33,1.15),e=end.map(p=>pc((Math.sqrt(1+p.sigma)-1)**2,p.CD/H/H));check(end.length>=3&&e.every(v=>Math.abs(v)<1),'long cavities against the momentum balance: '+e.map(v=>v.toFixed(2)).join(', ')+' %');
+})().catch(e=>{check(false,e.stack);}).finally(()=>{console.log(`${n} checks, ${bad} failed`);process.exitCode=bad?1:0;});

@@ -22,6 +22,7 @@ The default pages now accept either cavitation number sigma, or speed, absolute 
 - [Cavity panel method: comparison with a flat plate and a circular arc](validation/cavity-panel-parkin.html)
 - [Developed cavity on a sphere or spheroid: method, checks and comparison](validation/body-cavity.html)
 - [Drag of disk, cone, sphere and spheroid with a cavity: calculated against measured](validation/drag-measurements.html)
+- [Air cavity behind a disk: calculated against a test of 2024](validation/disk-ventilated-2024.html)
 - [Earlier hydrofoil solver: initialization repair, admitted research case and retained failures](validation/hydrofoil-repair.html)
 
 The current disk forward driver (0.1.2) expands a fresh length bracket in either direction when required: L/R 2–24 initially, down to 1 and 0.5 for high sigma or up to 48, 80 and 160 for low sigma. Disk Automatic mesh starts at 32 cavity bands and may retry at 128 only after a converged shape fails its independent field audit. Both attempts share one time budget. Physical inputs and admission thresholds are unchanged; manual meshes remain fixed. [Current speed-range evidence](validation/disk-speed-range-012.html) records the 10 and 80 m/s extensions, complete signed fields, retained failures and source equivalence. The [0.1.1 snapshot](validation/disk-speed-range.html) preserves the earlier 37–60 m/s evidence; reproduce that historical source at Git commit c9ea0d5a463d1ab189b46162a5cef032105e3dc8. These finite numerical domains are not an all-sigma or experimental accuracy qualification.
@@ -46,6 +47,7 @@ node validation/test-cavity-panel.cjs logic
 node validation/body-cavity/verify.cjs
 node validation/test-measured-error.cjs
 node validation/test-measured-charts.cjs
+node validation/test-disk-2024.cjs
 ```
 
 Below each result the pages state how far such results are from measurements. The window "Against measurements" on the hydrofoil page and on the page of disk, cone and cylinder (`measured-charts.js`) draws the tests next to what the page itself gives for the same body: lift, drag, moment and cavity end of NACA 4412 at ten angles, drag and cavity size of a disk, and drag of cones. Its data come from `validation/measured-charts/`; `validation/test-measured-charts.cjs` checks them and calculates some of the results again. The sphere and spheroid page also shows the measured drag at the same sigma next to the calculated one, where a test exists. All these statements are in `measured-error.js`; the last test calculates their numbers again from the stored data.
